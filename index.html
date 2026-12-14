@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Pond Keeper</title>
+<meta name="claude:search" content="A living illustrated scene of an otter named Mochi who keeps a small boathouse on a pond. His day follows real Los Angeles time and weather: fishing at dawn, tea, gardening, rowing, swimming, drawing at an easel, naps, friends coming over, lighting the lanterns at dusk and stargazing, under the real sun, moon phase, clouds and rain. The routine changes from day to day. Watch it like a window, or peek at another hour. Also called an ambient scene, cozy companion, living wallpaper, weather clock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the scene fills the frame like a window; one caption card sits in the lower-left corner. Single theme by choice: the card stays dark glass so it reads over any hour of the day. */
+:root{
+  color-scheme:dark;
+  --ink:#f6efe2; --dim:rgba(246,239,226,.74); --panel:rgba(16,26,34,.68); --line:rgba(246,239,226,.2); --lamp:#ffcf8a; --water:#0e2a33;
+  --display:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--water);color:var(--ink);font:500 15px/1.45 var(--body);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
+.hide{display:none!important}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#card{position:fixed;left:clamp(12px,3vw,32px);bottom:clamp(12px,4vh,32px);width:min(336px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px 18px 14px;backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:0 18px 50px rgba(0,0,0,.32)}
+#card h1{font:italic 400 26px/1.15 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+#now{margin:0;font-size:15.5px}
+#meta{margin:0;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:2px 10px;font-variant-numeric:tabular-nums}
+#note{margin:0;font-size:12px;line-height:1.35;color:var(--dim)}
+#row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pill{background:rgba(255,207,138,.1);border:1px solid rgba(255,207,138,.42);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--lamp)}
+.pill:hover{background:rgba(255,207,138,.2)}
+#peekBox{display:flex;flex-direction:column;gap:6px;margin-top:2px;font-size:12.5px;color:var(--dim)}
+#dayBtn{align-self:flex-start}
+#hour{width:100%;margin:0;accent-color:var(--lamp)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="An otter's boathouse on a pond, shown at the current hour and weather in Los Angeles"></canvas>
+<section id="card" aria-labelledby="ttl">
+  <h1 id="ttl">The Pond Keeper</h1>
+  <p id="now" role="status">Mochi the otter keeps this pond.</p>
+  <p id="meta"><span id="clock">Los Angeles</span><span id="wx"></span><span id="moon"></span></p>
+  <p id="note">Checking the weather&hellip;</p>
+  <div id="row"><button id="allow" class="pill hide" type="button">Allow live weather</button><button id="peekBtn" class="pill" type="button" aria-expanded="false" aria-controls="peekBox">Peek at another hour</button></div>
+  <div id="peekBox" class="hide"><label for="hour" id="hourLbl">Drag to another hour of today</label><input id="hour" type="range" min="0" max="1435" step="5" value="720"><button id="dayBtn" class="pill" type="button">Show a different day&rsquo;s routine</button><span id="dayLbl">Showing today&rsquo;s routine.</span></div>
+</section>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('scene'), g=cv.getContext('2d');
+if(!g){$('now').textContent='This browser could not draw the scene.';return}
+/* A holds everything that takes light (land, boathouse, otter); L is the light laid over it: the hour's ambient colour plus a pool for every lit lantern */
+var A=document.createElement('canvas'), ga=A.getContext('2d'), L=document.createElement('canvas'), gl=L.getContext('2d');
+var VW=1600, VH=900, HOR=505, DECK=628, WL=700, TAU=Math.PI*2, OS=.86;
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches, T=0;
+
+/* ---------- helpers ---------- */
+function ss(a,b,x){var t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(x,a,b){return Math.min(b,Math.max(a,x))}
+function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function mul(a,b){return [a[0]*b[0],a[1]*b[1],a[2]*b[2]]}
+function lum(c){return .3*c[0]+.55*c[1]+.15*c[2]}
+function css(c,al){var r=Math.round(clamp(c[0],0,1)*255),gr=Math.round(clamp(c[1],0,1)*255),b=Math.round(clamp(c[2],0,1)*255);return al==null?'rgb('+r+','+gr+','+b+')':'rgba('+r+','+gr+','+b+','+clamp(al,0,1).toFixed(3)+')'}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function keyAt(K,a){var i=0;while(i<K.length-2&&a>K[i+1][0])i++;var k0=K[i],k1=K[i+1],t=clamp((a-k0[0])/(k1[0]-k0[0]),0,1),o=[];for(var j=1;j<k0.length;j++)o.push(k0[j]+(k1[j]-k0[j])*t);return o}
+function rot(p,a){var c=Math.cos(a),s=Math.sin(a);return [p[0]*c-p[1]*s,p[0]*s+p[1]*c]}
+function rr(c,x,y,w,h,r){c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arc(x+w-r,y+r,r,-Math.PI/2,0);c.lineTo(x+w,y+h-r);c.arc(x+w-r,y+h-r,r,0,Math.PI/2);c.lineTo(x+r,y+h);c.arc(x+r,y+h-r,r,Math.PI/2,Math.PI);c.lineTo(x,y+r);c.arc(x+r,y+r,r,Math.PI,Math.PI*1.5)}
+function box(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function disc(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function oval(c,x,y,rx,ry,col,a){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,a||0,0,TAU);c.fill()}
+function seg(c,x0,y0,x1,y1,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}
+
+/* ---------- the real sky over Los Angeles: where the sun and moon stand at a given moment ---------- */
+var LAT=34.0522, LON=-118.2437, RAD=Math.PI/180, OBL=RAD*23.4397;
+var ENV={sa:0,saz:0,ha:0,ma:0,maz:0,frac:.5,wax:true,mf:0,dayF:1,nightF:0,lampF:0,dusk:0,stars:0};
+function rasc(l,b){return Math.atan2(Math.sin(l)*Math.cos(OBL)-Math.tan(b)*Math.sin(OBL),Math.cos(l))}
+function decl(l,b){return Math.asin(Math.sin(b)*Math.cos(OBL)+Math.cos(b)*Math.sin(OBL)*Math.sin(l))}
+function sunEq(d){var m=RAD*(357.5291+.98560028*d),l=m+RAD*(1.9148*Math.sin(m)+.02*Math.sin(2*m)+.0003*Math.sin(3*m))+RAD*102.9372+Math.PI;return {d:decl(l,0),r:rasc(l,0),l:l}}
+function moonEq(d){var l=RAD*(218.316+13.176396*d),m=RAD*(134.963+13.064993*d),f=RAD*(93.272+13.22935*d),lon=l+RAD*6.289*Math.sin(m),lat=RAD*5.128*Math.sin(f);return {d:decl(lon,lat),r:rasc(lon,lat),l:lon,k:385001-20905*Math.cos(m)}}
+/* altitude above the horizon, azimuth measured from due south (positive toward the west), and h, the angle since the body crossed due south */
+function horiz(d,q){var h=RAD*(280.16+360.9856235*d)+RAD*LON-q.r,p=RAD*LAT;
+  return {h:Math.atan2(Math.sin(h),Math.cos(h)),alt:Math.asin(Math.sin(p)*Math.sin(q.d)+Math.cos(p)*Math.cos(q.d)*Math.cos(h)),az:Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(p)-Math.tan(q.d)*Math.cos(p))}}
+function jd(ms){return ms/864e5-.5+2440588-2451545}
+function sunAlt(ms){var d=jd(ms);return horiz(d,sunEq(d)).alt/RAD}
+function astro(ms){
+  var d=jd(ms),s=sunEq(d),m=moonEq(d),hs=horiz(d,s),hm=horiz(d,m);
+  var el=Math.acos(clamp(Math.sin(s.d)*Math.sin(m.d)+Math.cos(s.d)*Math.cos(m.d)*Math.cos(s.r-m.r),-1,1)),inc=Math.atan2(149598000*Math.sin(el),m.k-149598000*Math.cos(el));
+  ENV.sa=hs.alt/RAD;ENV.saz=hs.az;ENV.ha=hs.h;ENV.ma=hm.alt/RAD;ENV.maz=hm.az;ENV.frac=(1+Math.cos(inc))/2;ENV.wax=Math.sin(m.l-s.l)>0;
+  ENV.dayF=ss(-7,6,ENV.sa);ENV.nightF=ss(-3,-11,ENV.sa);ENV.lampF=ss(3,-5,ENV.sa);ENV.dusk=Math.exp(-Math.pow((ENV.sa-1.5)/5.5,2));
+  ENV.mf=ENV.frac*ss(-1,10,ENV.ma);
+}
+/* the moon's phase in words, from how much of it is lit and whether it is ahead of or behind the sun */
+function moonName(){var f=ENV.frac,w=ENV.wax;return f<.03?'New moon':f>.97?'Full moon':Math.abs(f-.5)<.06?(w?'First quarter moon':'Last quarter moon'):(w?'Waxing ':'Waning ')+(f<.5?'crescent':'gibbous')+' moon'}
+/* the Los Angeles clock, whatever zone the viewer is in */
+var pfmt=null,tfmt=null;
+try{pfmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});tfmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'})}catch(e){pfmt=tfmt=null}
+function laMin(ms){
+  if(!pfmt){var dd=new Date(ms);return dd.getHours()*60+dd.getMinutes()+dd.getSeconds()/60}
+  var p=pfmt.formatToParts(new Date(ms)),h=0,m=0,s=0;
+  for(var i=0;i<p.length;i++){if(p[i].type==='hour')h=+p[i].value;else if(p[i].type==='minute')m=+p[i].value;else if(p[i].type==='second')s=+p[i].value}
+  return (h%24)*60+m+s/60}
+function laTime(ms){try{return tfmt?tfmt.format(new Date(ms)):''}catch(e){return ''}}
+/* today's sunrise and sunset, in minutes after Los Angeles midnight */
+var sunDay={key:-1,rise:400,set:1010};
+function sunTimes(day0){
+  var key=Math.round(day0/6e4); if(sunDay.key===key)return sunDay;
+  var rise=-1,set=-1,prev=sunAlt(day0);
+  for(var m=5;m<=1440;m+=5){var a=sunAlt(day0+m*6e4);
+    if(prev<-.833&&a>=-.833&&rise<0)rise=m-5+5*(-.833-prev)/(a-prev);
+    if(prev>=-.833&&a<-.833)set=m-5+5*(prev+.833)/(prev-a);
+    prev=a}
+  sunDay={key:key,rise:rise<0?390:rise,set:set<0?1080:set}; return sunDay}
+/* live, or an hour of today the viewer is peeking at */
+var peek=-1;
+function nowMs(){var t=Date.now();return peek<0?t:t-laMin(t)*6e4+peek*6e4}
+
+/* ---------- weather: WX is the latest reading, WS eases toward it so a change drifts in ---------- */
+var WX={ok:false}, CLEAR={cov:0,rain:0,snow:0,fog:0,wind:5,th:0}, WS={cov:0,rain:0,snow:0,fog:0,wind:5,th:0}, wsInit=false, flash=0, flashT=6;
+function weather(dt){
+  var W=WX.ok?WX:CLEAR,k=wsInit?1-Math.exp(-dt*.5):1; wsInit=true;
+  WS.cov+=(W.cov-WS.cov)*k;WS.rain+=(W.rain-WS.rain)*k;WS.fog+=(W.fog-WS.fog)*k;WS.wind+=(W.wind-WS.wind)*k;WS.snow=W.snow;WS.th=W.th;
+  if(WS.th>.5&&!still){flashT-=dt;if(flashT<=0){flashT=5+Math.random()*13;flash=1}}
+  flash=flash>.004?flash*Math.exp(-dt*5):0;
+}
+
+/* ---------- colours of the hour ---------- */
+/* by the sun's altitude in degrees: sky at the zenith and at the horizon */
+var SKYK=[[-18,.008,.012,.047,.094,.153,.31],[-9,.02,.03,.1,.13,.17,.36],[-4,.06,.09,.25,.42,.3,.42],[0,.13,.2,.45,.8,.52,.42],[6,.17,.33,.66,.78,.72,.68],[15,.17,.4,.78,.66,.78,.92],[40,.14,.39,.8,.6,.76,.94]];
+/* and the colour of the light that falls on the land */
+var AMBK=[[-12,.2,.25,.44],[-6,.36,.37,.58],[-2,.7,.58,.66],[1,.95,.72,.62],[6,1,.88,.76],[14,1,.96,.9],[30,1,1,1]];
+var S={top:[0,0,0],hor:[0,0,0],amb:[1,1,1],cloudA:[1,1,1],cloudB:[.6,.6,.7],far:[0,0,0],near:[0,0,0],sun:[0,0],moon:[0,0],covH:0,windK:1};
+function grey(c,w,dk){var l=(.3*c[0]+.5*c[1]+.2*c[2])*dk;return [c[0]+(l-c[0])*w,c[1]+(l*1.02-c[1])*w,c[2]+(l*1.07-c[2])*w]}
+/* the sun and moon are placed against the visible frame, not the land: due south sits mid-frame, and straight overhead is just under its top edge */
+function skyPos(az,alt){var f=alt>=0?Math.pow(alt/90,.75):alt/90*1.3;return [camX+VV*(.5+.46*clamp(az/(112*RAD),-1.3,1.3)),HOR-f*(HOR-camY-54)]}
+function colours(){
+  var k=keyAt(SKYK,ENV.sa),day=ENV.dayF,cov=WS.cov,covH=ss(.45,1,cov),rain=Math.min(1,WS.rain),fog=Math.min(1,WS.fog),dk=1-.3*covH*day-.22*rain*day;
+  var top=grey([k[0],k[1],k[2]],covH*.92,dk*.85),hor=grey([k[3],k[4],k[5]],covH*.85,dk);
+  if(fog>0){var fl=.3*hor[0]+.5*hor[1]+.2*hor[2];top=mix(top,[fl,fl,fl*1.03],fog*.85);hor=grey(hor,fog*.6,1)}
+  var amb=keyAt(AMBK,ENV.sa),mn=ENV.mf*(1-day);
+  amb=[amb[0]+.07*mn,amb[1]+.08*mn,amb[2]+.1*mn];
+  var l=lum(amb)*(1-.16*rain); amb=mix(amb,[l*.86,l*.88,l*.93],covH*.8*day+fog*.4*day);
+  if(flash>0){amb=mix(amb,[1,1,1],flash*.85);top=mix(top,[.6,.64,.8],flash*.5);hor=mix(hor,[.7,.74,.9],flash*.5)}
+  var dusk=ENV.dusk*(1-.7*covH)*(1-fog),dw=dusk*.75,cd=1-.22*covH-.3*rain;
+  S.top=top;S.hor=hor;S.amb=amb;S.covH=covH;S.dusk=dusk;
+  S.cloudA=[lerp(lerp(.085+.1*mn,.98*cd,day),1,dw),lerp(lerp(.1+.11*mn,.98*cd,day),.66,dw),lerp(lerp(.17+.13*mn,cd,day),.46,dw)];
+  S.cloudB=[lerp(lerp(.03,.6*cd,day),.42,dw*.6),lerp(lerp(.04,.64*cd,day),.32,dw*.6),lerp(lerp(.075,.72*cd,day),.42,dw*.6)];
+  var wb=mul([.13,.36,.4],amb);
+  S.far=mix(hor,wb,.45);S.near=mix(mul(top,[.9,.9,.9]),wb,.6);
+  S.sun=skyPos(ENV.saz,ENV.sa);S.moon=skyPos(ENV.maz,ENV.ma);
+  S.windK=Math.min(2.6,.55+.45*WS.wind/8);
+  ENV.stars=ENV.nightF*Math.pow(1-cov,1.5)*(1-fog);
+}
+
+/* ---------- the otter's day ---------- */
+var LAN=[[578,534],[826,492],[1018,502],[1278,534]];
+function lanternOn(k,m,set){return m>=set-15+(k+1)*7&&m<1320+(k+1)*3}
+/* each Los Angeles date gets its own turn of the routine: a nap, a drawing or a swim after lunch, a row or a swim before it, and on some days friends come by */
+function hash(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return (n^n>>>16)>>>0}
+var PLAN={key:null},dayShift=0;
+function planFor(day0){
+  var d=Math.floor((day0+432e5)/864e5)+dayShift; if(PLAN.key===d)return PLAN;
+  var h=hash(d),aft=(d+hash(Math.floor(d/7)))%3,v=(h>>>8)%5;
+  PLAN={key:d,aft:aft,pond:aft===2?0:(h>>>3)%2,morn:aft===1?0:((h>>>5)%3===0?1:0),friends:v===0?'tea':v===1?'supper':''}; return PLAN}
+/* what Mochi is doing at minute m of the day; dawn and dusk tasks follow the real sunrise and sunset */
+function activityAt(m,rise,set,P){
+  var rainy=WS.rain>.25,temp=WX.ok&&WX.temp!=null?WX.temp:70,a;
+  if(m<rise-25||m>=1335)return 'sleep';
+  if(m>=1320)a='lightsout';
+  else if(m<rise-5)a='wake';
+  else if(m<rise+80)a='fish';
+  else if(m<rise+130)a='tea';
+  else if(m>=set+110+(P.friends==='supper'?35:0))a=(m<1230&&ENV.nightF>.5&&WS.cov<.6&&!rainy)?'stargaze':'read';
+  else if(m>=set+70)a=P.friends==='supper'?'dinef':'dine';
+  else if(m>=set+20)a='cook';
+  else if(m>=set-15)a='lanterns';
+  else if(m<645)a=P.morn?'draw':'garden';
+  else if(m<690)a=P.pond?'swim':'row';
+  else if(m<735)a=temp>=66?'float':P.pond?'swim':'row';
+  else if(m<780)a='lunch';
+  else if(m<840)a=['nap','draw','swim'][P.aft];
+  else if(m<915)a='sweep';
+  else if(m<960)a=P.friends==='tea'?'teaf':'tea2';
+  else if(m<1035&&P.friends==='tea')a='teaf';
+  else if(m<1050)a='mend';
+  else a='fish2';
+  if(WS.th>.5)return a==='nap'?'nap':'storm';
+  if(rainy){if(a==='garden'||a==='row'||a==='float'||a==='mend'||a==='sweep'||a==='draw')a='rainwatch';else if(a==='read'||a==='stargaze')a='readin'}
+  return a}
+var SAYS={sleep:'is asleep in the hammock',wake:'is stretching awake',fish:'is fishing off the end of the deck',tea:'is having the first tea of the day',garden:'is watering the tea bushes',
+  row:'is out rowing on the pond',float:'is floating on the pond with a cup of tea',lunch:'is having lunch on the deck',nap:'is napping in the hammock',sweep:'is sweeping the deck',tea2:'is having afternoon tea',
+  mend:'is patching the rowboat',fish2:'is fishing for supper',lanterns:'is lighting the lanterns',cook:'is inside, cooking supper',dine:'is eating supper on the deck',read:'is reading by lantern light',
+  stargaze:'is out with the telescope',lightsout:'is putting out the lanterns',storm:'is inside, waiting out the storm',rainwatch:'is watching the rain with a cup of tea',draw:'is drawing the pond at the easel',swim:'is swimming laps around the pond',teaf:'has friends over for tea',dinef:'has friends over for supper',readin:'is inside, reading by the stove'};
+var SPOT={sleep:852,nap:852,wake:620,fish:1318,fish2:1318,tea:742,tea2:742,lunch:742,dine:742,rainwatch:742,garden:300,row:600,float:600,sweep:640,mend:516,cook:966,storm:966,readin:966,read:1232,stargaze:640,draw:322,swim:600,teaf:742,dinef:742};
+var INSIDE={cook:1,storm:1,readin:1}, HAMMOCK={sleep:1,nap:1}, AFLOAT={row:1,float:1,swim:1};
+function bankY(x){return 590+42*Math.pow(clamp(x,0,400)/400,2.2)-10*Math.sin(clamp(x,0,400)/400*Math.PI)}
+function groundY(x){return x<400?bankY(x):x<470?lerp(632,DECK,(x-400)/70):DECK}
+function spotX(a,m,set){
+  if(a==='lanterns'){for(var k=0;k<4;k++)if(!lanternOn(k,m,set)||k===3)return LAN[k][0]-20}
+  if(a==='lightsout'){for(var j=0;j<4;j++)if(lanternOn(j,m,set)||j===3)return LAN[j][0]-20}
+  return SPOT[a]}
+var O={x:742,act:'',goal:'',walking:false,dir:1,lastM:-99,m:0,rise:400,set:1010};
+function stepOtter(dt,m,st){
+  var a=activityAt(m,st.rise,st.set,st.plan),jump=O.act===''||Math.abs(m-O.lastM)>3||still; O.lastM=m;O.m=m;O.rise=st.rise;O.set=st.set;
+  if(a!==O.goal){O.goal=a;caption()}
+  var tx=spotX(a,m,st.set),d=tx-O.x;
+  if(jump||Math.abs(d)<2){O.x=tx;O.walking=false;O.act=a}
+  else{O.walking=true;O.dir=d>0?1:-1;O.x+=O.dir*Math.min(Math.abs(d),78*dt)}
+}
+
+/* ---------- drawing: sky ---------- */
+var STARS=[],CLOUDS=[],CITY=[],SHIM=[],cloudT=0;
+(function(){var r=rng(41),i,k;
+  for(i=0;i<170;i++)STARS.push([r()*VW,r()*(HOR-70),.6+r()*1.2,r()*TAU]);
+  for(i=0;i<16;i++){var n=4+Math.floor(r()*3),p=[];for(k=0;k<n;k++){var e=Math.abs(k-(n-1)/2)/(n/2);p.push([(k-(n-1)/2)*34+(r()-.5)*12,-(8+r()*24)*(1-e*.6),22+r()*16])}
+    CLOUDS.push({x:r()*(VW+500),y:56+r()*250,s:.7+r()*1.05,v:.6+r()*.8,p:p,o:r()})}
+  CLOUDS.sort(function(a,b){return a.o-b.o});
+  for(i=0;i<44;i++)CITY.push([r()*VW,r(),r()*TAU]);
+  for(i=0;i<80;i++){var yy=Math.pow(r(),.7);SHIM.push([r()*VW,HOR+14+yy*(VH-HOR-20),18+r()*50*yy+8,r()*TAU])}
+})();
+function ridge(x,seed,base,amp){return base-amp*(.55+.3*Math.sin(x*.0034+seed)+.15*Math.sin(x*.0091+seed*1.7)+.08*Math.sin(x*.021+seed*3.1))}
+function drawMoon(x,y,r,ang,frac,al,dark){
+  g.save();g.translate(x,y);g.rotate(ang);
+  if(dark>0)disc(g,0,0,r,css(mix(S.top,[.3,.33,.42],.5),dark));
+  var k=1-2*frac; g.fillStyle=css([.97,.96,.88],al);g.beginPath();g.arc(0,0,r,-Math.PI/2,Math.PI/2);g.ellipse(0,0,Math.max(.01,Math.abs(k))*r,r,0,Math.PI/2,-Math.PI/2,k>0);g.closePath();g.fill();
+  /* the grey seas, kept where they belong on the disc whichever way the light falls */
+  g.clip();g.rotate(-ang);[[-.3,-.32,.3],[.22,-.38,.2],[-.12,.2,.26],[.4,.15,.17],[.1,.55,.15]].forEach(function(m){disc(g,m[0]*r,m[1]*r,m[2]*r,css([.62,.66,.74],.36*al))});
+  g.restore()}
+function drawSky(){
+  var grd=g.createLinearGradient(0,HOR,0,0),i;
+  for(i=0;i<=5;i++){var f=i/5;grd.addColorStop(f,css(mix(S.hor,S.top,Math.pow(f,.6))))}
+  g.fillStyle=grd;g.fillRect(0,0,VW,HOR+4);
+  var covH=S.covH,fog=Math.min(1,WS.fog),sx=S.sun[0],sy=S.sun[1],lowS=ss(22,2,ENV.sa);
+  /* dawn and dusk glow on the sun's side of the horizon */
+  if(S.dusk>.01){var gd=g.createRadialGradient(sx,HOR,0,sx,HOR,780);gd.addColorStop(0,css([1,.5,.24],S.dusk*.62));gd.addColorStop(.5,css([.95,.45,.4],S.dusk*.2));gd.addColorStop(1,css([.9,.4,.4],0));g.fillStyle=gd;g.fillRect(0,0,VW,HOR+4)}
+  /* stars, turning dimmer under cloud */
+  if(ENV.stars>.01){for(i=0;i<STARS.length;i++){var s=STARS[i];g.fillStyle=css([.9,.93,1],ENV.stars*(.45+.55*Math.sin(T*1.3+s[3])*Math.sin(T*.7+s[3]*2)+.3));g.fillRect(s[0],s[1],s[2],s[2])}}
+  /* the moon, with its real phase, lit from the side the sun is on */
+  if(ENV.ma>-2){var mx=S.moon[0],my=S.moon[1],mal=(1-.45*ENV.dayF)*(1-.8*covH)*(1-.8*fog);
+    if(ENV.dayF<.9&&mal>.05){var mh=g.createRadialGradient(mx,my,10,mx,my,120);mh.addColorStop(0,css([.7,.78,1],.22*ENV.frac*(1-ENV.dayF)*mal));mh.addColorStop(1,css([.7,.78,1],0));g.fillStyle=mh;g.fillRect(mx-120,my-120,240,240)}
+    drawMoon(mx,my,27,Math.atan2(sy-my,sx-mx),ENV.frac,mal,(1-ENV.dayF)*.55*mal)}
+  /* the sun: a wide glow, a glare and the disc, redder when it is low */
+  if(ENV.sa>-3){var sal=ss(-3,0,ENV.sa)*(1-.85*covH)*(1-.8*fog),sc=mix([1,.97,.86],[1,.56,.26],lowS);
+    var sg=g.createRadialGradient(sx,sy,0,sx,sy,330);sg.addColorStop(0,css(sc,.5*sal));sg.addColorStop(.25,css(sc,.2*sal));sg.addColorStop(1,css(sc,0));g.fillStyle=sg;g.fillRect(sx-330,sy-330,660,660);
+    disc(g,sx,sy,21+5*lowS,css(mix([1,1,.94],sc,.6),sal))}
+  /* clouds: more of them, and larger, as the reported cover rises */
+  var n=CLOUDS.length,cov=WS.cov;
+  for(i=0;i<n;i++){var al=clamp(cov*n*1.15-i,0,1);if(al<=0)continue;
+    var c=CLOUDS[i],x=((c.x+cloudT*c.v*9)%(VW+500))-250,y=c.y,sc2=c.s*(1+cov*.6),cg=g.createLinearGradient(0,y-46*sc2,0,y+16*sc2);
+    cg.addColorStop(0,css(S.cloudA,al*.96));cg.addColorStop(1,css(S.cloudB,al*.92));g.fillStyle=cg;g.beginPath();
+    for(var k=0;k<c.p.length;k++){var p=c.p[k];g.moveTo(x+(p[0]+p[2])*sc2,y+p[1]*sc2);g.arc(x+p[0]*sc2,y+p[1]*sc2,p[2]*sc2,0,TAU)}
+    var w=(c.p.length*17+16)*sc2;rr(g,x-w,y-12*sc2,2*w,26*sc2,12*sc2);g.fill()}
+  if(covH>.01){var og=g.createLinearGradient(0,0,0,HOR);og.addColorStop(0,css(S.cloudB,covH*.82));og.addColorStop(1,css(mix(S.cloudB,S.hor,.6),covH*.7));g.fillStyle=og;g.fillRect(0,0,VW,HOR+4)}
+}
+var PALMS=[[196,52],[236,40],[1012,46],[1432,58],[1474,42]];
+function drawFar(){
+  var fog=Math.min(1,WS.fog),hz=fog*.25,i,x;
+  var cols=[mix(mul([.56,.64,.72],S.amb),S.hor,Math.min(.96,.7+hz)),mix(mul([.42,.56,.5],S.amb),S.hor,Math.min(.94,.45+hz)),mix(mul([.27,.43,.31],S.amb),S.hor,Math.min(.92,.2+hz))];
+  [[1.3,438,120],[4.1,470,78]].forEach(function(h,j){g.fillStyle=css(cols[j]);g.beginPath();g.moveTo(0,HOR+2);for(x=0;x<=VW;x+=16)g.lineTo(x,ridge(x,h[0],h[1],h[2]));g.lineTo(VW,HOR+2);g.closePath();g.fill()});
+  /* house lights on the far hills after dark */
+  if(ENV.lampF>.05){for(i=0;i<CITY.length;i++){var c=CITY[i],cy=ridge(c[0],4.1,470,78);g.fillStyle=css([1,.82,.55],ENV.lampF*(1-fog)*(.45+.4*Math.sin(T*.9+c[2])));g.fillRect(c[0],cy+6+c[1]*(HOR-cy-14),2,2)}}
+  /* the far shore: a line of trees and a few palms */
+  g.fillStyle=css(cols[2]);g.beginPath();g.moveTo(0,HOR+2);for(x=0;x<=VW;x+=8)g.lineTo(x,HOR-9-6*Math.abs(Math.sin(x*.045))-4*Math.sin(x*.013+2));g.lineTo(VW,HOR+2);g.closePath();g.fill();
+  g.strokeStyle=css(cols[2]);g.lineCap='round';
+  PALMS.forEach(function(p){var sw=Math.sin(T*.6+p[0])*2*S.windK,tx=p[0]+6+sw,ty=HOR-10-p[1];g.lineWidth=2.6;g.beginPath();g.moveTo(p[0],HOR-6);g.quadraticCurveTo(p[0]+8,HOR-p[1]*.6,tx,ty);g.stroke();
+    g.lineWidth=2.2;for(var k=0;k<7;k++){var a=-Math.PI+k*Math.PI/6;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+Math.cos(a)*12,ty+Math.sin(a)*12-5,tx+Math.cos(a)*19+sw,ty+Math.sin(a)*10+7);g.stroke()}});
+}
+var RIP=[],ripT=0,FISH={t:-9,x:0,y:0},fishT=12;
+function drawWater(dt){
+  var grd=g.createLinearGradient(0,HOR,0,VH),i;grd.addColorStop(0,css(S.far));grd.addColorStop(.45,css(mix(S.far,S.near,.7)));grd.addColorStop(1,css(S.near));g.fillStyle=grd;g.fillRect(0,HOR,VW,VH-HOR);
+  var sh=g.createLinearGradient(0,HOR,0,HOR+46);sh.addColorStop(0,css(mix(S.far,[0,0,0],.35),.55));sh.addColorStop(1,css(S.far,0));g.fillStyle=sh;g.fillRect(0,HOR,VW,46);
+  /* glitter under the sun or the moon */
+  var covH=S.covH,fog=Math.min(1,WS.fog);
+  [[S.sun,ENV.sa,mix([1,.95,.8],[1,.6,.3],ss(22,2,ENV.sa)),.5*ss(-1,3,ENV.sa)],[S.moon,ENV.ma,[.85,.9,1],.4*ENV.mf*(1-ENV.dayF)]].forEach(function(b){
+    var al=b[3]*(1-.9*covH)*(1-fog);if(al<.02||b[1]<0)return;
+    for(i=0;i<26;i++){var yy=HOR+6+i*i*.56,w=(12+i*3.4)*(.55+.45*Math.sin(T*1.6+i*1.3));g.fillStyle=css(b[2],al*(1-i/27)*(.5+.5*Math.sin(T*2.3+i*2.1)*.6+.3));g.fillRect(b[0][0]-w/2+Math.sin(T+i)*5,yy,w,2+i*.12)}});
+  /* slow shimmer */
+  var lc=mix(S.near,S.hor,.6);
+  for(i=0;i<SHIM.length;i++){var s=SHIM[i];g.fillStyle=css(lc,.1+.08*Math.sin(T*.9+s[3]));g.fillRect(s[0]+14*Math.sin(T*.35+s[3]),s[1],s[2]*(.6+.4*Math.sin(T*.8+s[3]*1.7)),1.6)}
+  /* rings where raindrops land, and now and then a fish */
+  var rain=Math.min(1,WS.rain);
+  if(rain>.03&&!still){ripT-=dt*rain*26;while(ripT<=0){ripT+=1;var ry=Math.pow(Math.random(),.6);RIP.push([Math.random()*VW,HOR+20+ry*(VH-HOR-20),T,.5+ry])}}
+  if(!still){fishT-=dt;if(fishT<=0){fishT=22+Math.random()*30;FISH={t:T,x:Math.random()<.5?1370+Math.random()*190:1380+Math.random()*180,y:742+Math.random()*90};RIP.push([FISH.x,FISH.y,T+.75,1.6])}}
+  g.lineWidth=1.4;
+  for(i=RIP.length-1;i>=0;i--){var r=RIP[i],age=T-r[2];if(age>1.8){RIP.splice(i,1);continue}if(age<0)continue;g.strokeStyle=css(lc,.5*(1-age/1.8));g.beginPath();g.ellipse(r[0],r[1],(6+age*26)*r[3],(2+age*8)*r[3],0,0,TAU);g.stroke()}
+  var fa=T-FISH.t;if(fa>=0&&fa<.8){var fx=FISH.x+fa*46,fy=FISH.y-Math.sin(fa/.8*Math.PI)*34;g.save();g.translate(fx,fy);g.rotate(-.9+fa*2.2);oval(g,0,0,11,4.4,css(mul([.75,.8,.82],S.amb)));g.beginPath();g.moveTo(-9,0);g.lineTo(-17,-5);g.lineTo(-17,5);g.closePath();g.fill();g.restore()}
+}
+/* the boathouse mirrored in the pond: broken bands, plus a warm streak under each lit lantern */
+var STILTS=[486,606,726,846,966,1086,1206,1320];
+function drawMirror(){
+  var dark=css(mix(S.near,[0,0,0],.5),.24),y,xo,i;g.fillStyle=dark;
+  for(y=WL+2;y<VH;y+=7){xo=3.5*Math.sin(T*1.1+y*.13);var hh=4.6;
+    if(y<772)for(i=0;i<STILTS.length;i++)g.fillRect(STILTS[i]-6+xo,y,12,hh);
+    else if(y<788)g.fillRect(470+xo,y,864,hh);
+    else g.fillRect(900+xo*2.4-7*Math.sin(y*.41),y,330+14*Math.sin(y*.29+T*.7),hh*.8)}
+  for(i=0;i<4;i++){if(!lanternOn(i,O.m,O.set))continue;var lx=LAN[i][0],my=2*WL-LAN[i][1];
+    for(y=WL+8;y<VH;y+=6){var d=Math.abs(y-my),al=.26*Math.max(0,1-d/190);if(al<=0)continue;var w=10+16*Math.max(0,1-d/190)+5*Math.sin(T*2+y*.3+i);g.fillStyle=css([1,.76,.42],al);g.fillRect(lx-w/2+3*Math.sin(T*1.3+y*.2),y,w,2.4)}}
+}
+
+/* ---------- drawing: the land, the boathouse and what stands on it (all in daylight colours; the light is laid over afterwards) ---------- */
+function insideLit(){return !!INSIDE[O.act]||(O.m>=O.set-10&&O.m<1322)}
+function stoveOn(){return O.act==='cook'||O.act==='storm'||O.act==='readin'||O.act==='tea'||O.act==='dine'||(WX.ok&&WX.temp!=null&&WX.temp<52&&O.act!=='sleep')}
+function drawBank(c){
+  var x;c.fillStyle='#6fa058';c.beginPath();c.moveTo(0,VH);c.lineTo(0,bankY(0));for(x=0;x<=400;x+=20)c.lineTo(x,bankY(x));
+  c.bezierCurveTo(440,650,468,668,474,694);c.bezierCurveTo(430,740,330,800,252,VH);c.closePath();c.fill();
+  c.strokeStyle='#8a6a45';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(402,634);c.bezierCurveTo(440,650,468,668,474,694);c.bezierCurveTo(430,740,330,800,252,VH);c.stroke();
+  c.strokeStyle='#86b56a';c.lineWidth=5;c.beginPath();c.moveTo(0,bankY(0)+2);for(x=0;x<=400;x+=20)c.lineTo(x,bankY(x)+2);c.stroke();
+  /* a plank from the bank to the deck */
+  c.strokeStyle='#a9794a';c.lineWidth=7;c.beginPath();c.moveTo(388,632);c.lineTo(478,DECK+3);c.stroke();
+}
+function drawTree(c){
+  var sw=Math.sin(T*.7)*5*S.windK,sw2=Math.sin(T*.9+1)*4*S.windK;
+  c.fillStyle='#6b4c36';c.beginPath();c.moveTo(78,596);c.quadraticCurveTo(92,480,96,404);c.lineTo(124,404);c.quadraticCurveTo(120,490,134,596);c.closePath();c.fill();
+  c.strokeStyle='#6b4c36';c.lineWidth=12;c.lineCap='round';c.beginPath();c.moveTo(112,470);c.quadraticCurveTo(160,430,186,392+sw2*.3);c.stroke();
+  [[36+sw*.5,352,70,'#427d47'],[188+sw,350,76,'#427d47'],[110+sw*.8,300,94,'#4f8f4d'],[76+sw*.6,392,60,'#4f8f4d'],[156+sw2,398,62,'#5c9d55'],[112+sw*.9,340,80,'#5c9d55'],[84+sw,292,50,'#6aab5d'],[150+sw2,306,46,'#6aab5d']].forEach(function(b){disc(c,b[0],b[1],b[2],b[3])});
+}
+function drawGarden(c){
+  for(var row=0;row<3;row++)for(var i=0;i<6;i++){var x=118+i*46+row*14,y=bankY(Math.min(x,395))+24+row*36;if(x>372-row*30)continue;
+    oval(c,x,y,23,14,'#3d7a46');oval(c,x-3,y-5,17,8,'#56984f');disc(c,x-9,y-6,2.2,'#8cc474');disc(c,x+5,y-8,2.2,'#8cc474')}
+}
+function lantern(c,x,y,on){
+  seg(c,x,y-22,x,y-13,1.6,'#4a3526');box(c,x-7,y-15,14,4,'#4a3526');box(c,x-6,y+11,12,3.4,'#4a3526');
+  c.fillStyle=on?'#ffe9b0':'#e9dcbb';c.beginPath();rr(c,x-9,y-12,18,24,6);c.fill();
+  c.strokeStyle=on?'rgba(214,150,70,.7)':'rgba(120,100,70,.5)';c.lineWidth=1;c.beginPath();c.moveTo(x-9,y-4);c.lineTo(x+9,y-4);c.moveTo(x-9,y+4);c.lineTo(x+9,y+4);c.stroke();
+  if(on)disc(c,x,y+1,4,'#fff6d8');
+}
+function drawHouse(c){
+  var i,m=O.m,x,y;
+  /* stilts and their braces */
+  for(i=0;i<STILTS.length;i++)box(c,STILTS[i]-6,DECK+6,12,WL-DECK,'#5d4430');
+  c.strokeStyle='#5d4430';c.lineWidth=4;c.beginPath();for(i=0;i<STILTS.length-1;i+=2){c.moveTo(STILTS[i],DECK+14);c.lineTo(STILTS[i+1],WL-8)}c.stroke();
+  /* chimney, walls, door, window */
+  box(c,1150,332,28,60,'#9a8f88');box(c,1146,326,36,8,'#7f746e');
+  box(c,900,452,330,DECK-452,'#d3c0a0');c.strokeStyle='#bfab88';c.lineWidth=1.5;c.beginPath();for(y=468;y<DECK;y+=16){c.moveTo(900,y);c.lineTo(1230,y)}c.stroke();
+  box(c,900,452,330,12,'rgba(60,40,30,.2)');box(c,900,452,9,DECK-452,'#f1e4c8');box(c,1221,452,9,DECK-452,'#f1e4c8');
+  box(c,936,506,60,DECK-506,'#f1e4c8');box(c,940,510,52,DECK-510,'#2f7a80');c.strokeStyle='#28676c';c.lineWidth=2;c.strokeRect(946,570,40,50);
+  disc(c,966,544,13,'#f1e4c8');disc(c,966,544,9.5,insideLit()?'#ffd27a':'#9cc3d8');disc(c,984,574,2.6,'#e9c46a');
+  box(c,1052,496,102,74,'#f1e4c8');box(c,1058,502,90,62,insideLit()?'#ffd27a':'#9cc3d8');
+  if(INSIDE[O.act]&&!O.walking){ /* Mochi seen through the window */
+    c.save();c.beginPath();c.rect(1058,502,90,62);c.clip();var bx=1100+(O.act==='cook'?Math.sin(T*1.4)*9:0),by=556+(O.act==='cook'?Math.abs(Math.sin(T*2.8))*-2:0);
+    oval(c,bx,by+22,22,30,'#5a3b26');disc(c,bx+4,by-14,17,'#5a3b26');disc(c,bx-7,by-28,5,'#5a3b26');oval(c,bx+16,by-10,9,7,'#6d4a31');
+    if(O.act==='cook'){seg(c,bx+18,by+8,bx+34,by-2+Math.sin(T*5)*3,4,'#5a3b26');seg(c,bx+34,by-2+Math.sin(T*5)*3,bx+38,by-16+Math.sin(T*5)*3,2,'#3b2a1e')}
+    else{box(c,bx+14,by+2,20,14,'#3b2a1e')}
+    c.restore()}
+  box(c,1101,502,4,62,'#f1e4c8');box(c,1058,531,90,4,'#f1e4c8');
+  box(c,1050,570,106,11,'#8a6444');for(i=0;i<6;i++){disc(c,1062+i*16,568,7,'#4f8f4d');disc(c,1060+i*16,563,2.6,i%2?'#f0a3b8':'#f6d5df')}
+  disc(c,1196,560,16,'#f3ece0');disc(c,1196,560,8,'#d3c0a0');c.strokeStyle='#d9573f';c.lineWidth=7.5;for(i=0;i<4;i++){c.beginPath();c.arc(1196,560,12,i*Math.PI/2+.5,i*Math.PI/2+1.05);c.stroke()}
+  /* porch post, roof */
+  box(c,797,456,7,DECK-456,'#7b5a3c');
+  c.fillStyle='#3f6a70';c.beginPath();c.moveTo(770,458);c.lineTo(846,372);c.lineTo(1196,372);c.lineTo(1258,458);c.closePath();c.fill();
+  c.strokeStyle='rgba(20,40,46,.35)';c.lineWidth=1.6;c.beginPath();for(i=1;i<5;i++){var f=i/5;c.moveTo(lerp(846,770,f),lerp(372,458,f));c.lineTo(lerp(1196,1258,f),lerp(372,458,f))}c.stroke();
+  box(c,842,366,358,8,'#2f555b');box(c,768,455,492,6,'#2f555b');
+  /* deck and its boards */
+  box(c,470,DECK,864,11,'#b48d5e');box(c,470,DECK+11,864,5,'#8a6843');c.strokeStyle='rgba(90,62,36,.45)';c.lineWidth=1;c.beginPath();for(x=492;x<1334;x+=22){c.moveTo(x,DECK);c.lineTo(x,DECK+11)}c.stroke();
+  /* pot by the door, basket at the fishing end, crate to lean on */
+  box(c,1004,DECK-16,18,16,'#c8553d');disc(c,1013,DECK-22,10,'#4f8f4d');disc(c,1007,DECK-28,6,'#5c9d55');
+  c.fillStyle='#b9945c';c.beginPath();rr(c,1262,DECK-18,26,18,5);c.fill();c.strokeStyle='#8f6e3f';c.lineWidth=1.2;c.beginPath();c.moveTo(1262,DECK-11);c.lineTo(1288,DECK-11);c.stroke();
+  box(c,1196,DECK-26,30,26,'#a9794a');c.strokeStyle='#8a6038';c.lineWidth=1.5;c.strokeRect(1196,DECK-26,30,26);
+  /* table, teapot, stool */
+  box(c,660,DECK-40,64,6,'#a9794a');box(c,668,DECK-34,5,34,'#8a6038');box(c,711,DECK-34,5,34,'#8a6038');
+  oval(c,680,DECK-49,11,9,'#c8553d');box(c,676,DECK-60,8,3,'#a8432f');disc(c,680,DECK-61,2.6,'#a8432f');seg(c,670,DECK-50,663,DECK-55,3,'#c8553d');
+  c.strokeStyle='#c8553d';c.lineWidth=2.4;c.beginPath();c.arc(692,DECK-49,6,-1.2,1.2);c.stroke();
+  box(c,728,DECK-14,28,5,'#a9794a');box(c,731,DECK-9,4,9,'#8a6038');box(c,749,DECK-9,4,9,'#8a6038');
+  /* lantern posts and lanterns */
+  box(c,557,DECK-120,6,120,'#6b4a33');seg(c,560,DECK-118,578,DECK-116,4,'#6b4a33');
+  box(c,1293,DECK-120,6,120,'#6b4a33');seg(c,1296,DECK-118,1278,DECK-116,4,'#6b4a33');
+  seg(c,1004,486,1018,482,3,'#6b4a33');
+  for(i=0;i<4;i++){var swl=Math.sin(T*1.1+i*2)*1.2*S.windK;lantern(c,LAN[i][0]+swl,LAN[i][1],lanternOn(i,m,O.set))}
+  /* washing on the line through the dry part of the day */
+  if(m>540&&m<965&&WS.rain<.15){c.strokeStyle='#efe6d2';c.lineWidth=1.4;c.beginPath();c.moveTo(562,DECK-116);c.quadraticCurveTo(680,500,800,470);c.stroke();
+    ['#e9806a','#f3ece0','#6fb0b0','#f0c36a'].forEach(function(col,j){var t=.2+j*.2,lx=lerp(562,800,t),ly=lerp(lerp(DECK-116,500,t),lerp(500,470,t),t)+1,fl=Math.sin(T*2.2+j*1.7)*4*S.windK;
+      c.fillStyle=col;c.beginPath();c.moveTo(lx-10,ly);c.lineTo(lx+10,ly-1);c.lineTo(lx+10+fl,ly+28);c.lineTo(lx-10+fl,ly+29);c.closePath();c.fill()})}
+  /* a paper umbrella over the table when it rains */
+  if(WS.rain>.15){seg(c,704,DECK,704,472,3.5,'#6b4a33');c.fillStyle='#d9573f';c.beginPath();c.moveTo(606,494);c.quadraticCurveTo(704,418,802,494);c.quadraticCurveTo(704,474,606,494);c.fill();
+    c.strokeStyle='#f3d9c0';c.lineWidth=1.4;c.beginPath();for(i=1;i<6;i++){c.moveTo(704,456);c.lineTo(606+i*32.7,494-Math.sin(i/6*Math.PI)*17)}c.stroke();disc(c,704,455,4,'#6b4a33')}
+  /* the telescope comes out for stargazing */
+  if(O.act==='stargaze'&&!O.walking){var el=clamp(ENV.ma>8?ENV.ma*RAD:.9,.45,1.15),ex=672,ey=DECK-78;
+    seg(c,ex+16,ey+10,ex+2,DECK,3,'#4a3526');seg(c,ex+16,ey+10,ex+34,DECK,3,'#4a3526');seg(c,ex+16,ey+10,ex+18,DECK,3,'#4a3526');
+    seg(c,ex,ey+16*Math.sin(el),ex+70*Math.cos(el),ey-54*Math.sin(el),9,'#d9b25a');seg(c,ex+50*Math.cos(el),ey-38*Math.sin(el),ex+74*Math.cos(el),ey-57*Math.sin(el),12,'#c79a3e')}
+}
+function hammock(c,full,front){
+  var sag=full?30:13,y0=552;c.lineCap='round';
+  if(!front){c.strokeStyle='#efe6d2';c.lineWidth=full?13:5;c.beginPath();c.moveTo(804,y0);c.quadraticCurveTo(851,y0+sag*2,900,y0);c.stroke()}
+  if(front||!full){c.strokeStyle='#e9806a';c.lineWidth=front?3:1.6;c.beginPath();c.moveTo(804,y0+(front?3:-1));c.quadraticCurveTo(851,y0+sag*2+(front?9:-2),900,y0+(front?3:-1));c.stroke()}
+}
+function boat(c,x,y,col){
+  c.fillStyle=col||'#2f7f86';c.beginPath();c.moveTo(x-64,y-24);c.quadraticCurveTo(x-56,y+2,x-30,y+5);c.lineTo(x+32,y+5);c.quadraticCurveTo(x+58,y+2,x+68,y-26);c.closePath();c.fill();
+  c.strokeStyle='#f1e4c8';c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.moveTo(x-63,y-22);c.quadraticCurveTo(x,y-10,x+67,y-24);c.stroke();
+}
+
+/* ---------- drawing: Mochi ---------- */
+var FUR='#84593a', FURD='#644229', CREAM='#ecd7b6', DARK='#3a261b';
+/* the otter in profile, facing +x, feet (or seat) at the origin; returns both hands in scene coordinates so tools can be put in them */
+function otter(c,o){
+  var s=(o.s||1)*OS,dir=o.dir||1,pose=o.pose||'stand',lean=o.lean||0,tilt=o.tilt||0;
+  var fur=o.fur||FUR,furd=o.furd||FURD,cream=o.cream||CREAM,scol=o.scarfCol||'#d9573f';
+  var hip=pose==='stand'?[0,-22+(o.bob||0)]:pose==='kneel'?[0,-15]:[0,-11+(o.bob||0)];
+  var a=rot([4,-52],lean),sh=[hip[0]+a[0],hip[1]+a[1]],b=rot([8,-25],lean+tilt),hd=[sh[0]+b[0],sh[1]+b[1]],legs,w=o.walk;
+  if(pose==='stand')legs=w==null?[[[-5,0]],[[7,0]]]:[[[-1-Math.sin(w)*10,-Math.max(0,Math.cos(w))*5]],[[3+Math.sin(w)*10,-Math.max(0,-Math.cos(w))*5]]];
+  else if(pose==='sit'){var sw=Math.sin(T*1.7)*3*(o.swing||0);legs=[[[18,-10],[22-sw,16]],[[22,-9],[27+sw,16]]]}
+  else if(pose==='lounge')legs=[[[22,-10],[42,-5]],[[24,-8],[46,-3]]];
+  else legs=[[[14,-2],[-8,-3]],[[18,-1],[-4,-2]]];
+  var hN=o.hN||[hip[0]+15,hip[1]-24],hF=o.hF||[hip[0]+11,hip[1]-21],sN=[sh[0]-1,sh[1]+9],sF=[sh[0]+3,sh[1]+7];
+  c.save();c.translate(o.x,o.y);c.scale(dir*s,s);c.lineJoin='round';
+  if(pose!=='sit')oval(c,-8,1,38,5,'rgba(30,20,10,.16)');
+  /* tail */
+  var tw=still?0:Math.sin(T*1.5+o.x*.01)*3,tip=pose==='stand'?[-70,-6+tw]:pose==='sit'?[-38,24+tw]:[-68,-4+tw],tb=[hip[0]-8,hip[1]];
+  c.fillStyle=furd;c.beginPath();c.moveTo(tb[0],tb[1]-12);c.quadraticCurveTo((tb[0]+tip[0])/2-6,(tb[1]+tip[1])/2-16,tip[0],tip[1]);c.quadraticCurveTo((tb[0]+tip[0])/2+6,(tb[1]+tip[1])/2+12,tb[0]+10,tb[1]+10);c.closePath();c.fill();
+  /* far leg, far arm */
+  function leg(L,col,hx){c.strokeStyle=col;c.lineWidth=11;c.lineCap='round';c.beginPath();c.moveTo(hip[0]+hx,hip[1]);for(var i=0;i<L.length;i++)c.lineTo(L[i][0],L[i][1]-3);c.stroke();var f=L[L.length-1];oval(c,f[0]+4,f[1]-3,9,4.6,DARK)}
+  leg(legs[0],furd,-3);
+  seg(c,sF[0],sF[1],hF[0],hF[1],9,furd);disc(c,hF[0],hF[1],5.2,DARK);
+  /* body and belly */
+  var bc=[(hip[0]+sh[0])/2-1,(hip[1]+sh[1])/2+3],bl=rot([9,3],lean);
+  oval(c,bc[0],bc[1],22,34,fur,lean);oval(c,bc[0]+bl[0],bc[1]+bl[1],12,25,cream,lean);
+  leg(legs[1],fur,5);
+  if(o.scarf){var fl=still?0:Math.sin(T*3+o.x)*4*S.windK;c.fillStyle=scol;c.beginPath();c.moveTo(sh[0]-10,sh[1]-2);c.lineTo(sh[0]-34-fl,sh[1]+8+fl*.5);c.lineTo(sh[0]-30-fl,sh[1]+17);c.lineTo(sh[0]-6,sh[1]+7);c.closePath();c.fill();oval(c,sh[0]+3,sh[1]-3,15,6.5,scol,lean+.15)}
+  /* head */
+  disc(c,hd[0]-12,hd[1]-17,6.6,fur);disc(c,hd[0]-12,hd[1]-17,3.4,furd);
+  disc(c,hd[0],hd[1],22,fur);oval(c,hd[0]+14,hd[1]+6,13,10,cream);oval(c,hd[0]+25,hd[1]+1,5,4,DARK);
+  disc(c,hd[0]+7,hd[1]+9,5,'rgba(236,128,110,.28)');
+  c.strokeStyle=DARK;c.lineWidth=2;c.lineCap='round';
+  var blink=o.asleep||(!still&&((T+o.x*.37)%4.3)<.13);
+  if(blink){c.beginPath();c.arc(hd[0]+8,hd[1]-6,3.4,.15*Math.PI,.85*Math.PI);c.stroke()}else{disc(c,hd[0]+8,hd[1]-5,3.1,'#1c120d');disc(c,hd[0]+9,hd[1]-6,1,'#fff')}
+  if(o.mouth){oval(c,hd[0]+19,hd[1]+11,3.4,4.4*o.mouth,DARK)}else{c.lineWidth=1.5;c.beginPath();c.arc(hd[0]+20,hd[1]+6,5,.2*Math.PI,.75*Math.PI);c.stroke()}
+  c.strokeStyle='rgba(60,40,28,.5)';c.lineWidth=1;c.beginPath();for(var k=0;k<3;k++){c.moveTo(hd[0]+18,hd[1]+7+k*1.5);c.lineTo(hd[0]+33,hd[1]+3+k*5)}c.stroke();
+  if(o.hat){c.fillStyle='#dcbb72';c.beginPath();c.moveTo(hd[0]-32,hd[1]-9);c.quadraticCurveTo(hd[0]+2,hd[1]-52,hd[0]+36,hd[1]-9);c.quadraticCurveTo(hd[0]+2,hd[1]-20,hd[0]-32,hd[1]-9);c.fill();c.strokeStyle='#b8974e';c.lineWidth=1.2;c.beginPath();c.moveTo(hd[0]-16,hd[1]-20);c.quadraticCurveTo(hd[0]+2,hd[1]-27,hd[0]+20,hd[1]-20);c.stroke()}
+  /* near arm */
+  seg(c,sN[0],sN[1],hN[0],hN[1],9,fur);disc(c,hN[0],hN[1],5.4,DARK);
+  c.restore();
+  return {n:[o.x+dir*s*hN[0],o.y+s*hN[1]],f:[o.x+dir*s*hF[0],o.y+s*hF[1]],head:[o.x+dir*s*hd[0],o.y+s*hd[1]],dir:dir};
+}
+function steam(c,x,y){if(still)return;c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.6;c.lineCap='round';for(var i=0;i<2;i++){var ph=T*1.4+i*2.1;c.beginPath();c.moveTo(x+i*5-2,y);c.quadraticCurveTo(x+i*5-2+Math.sin(ph)*5,y-9,x+i*5-2+Math.sin(ph+1.2)*4,y-19);c.stroke()}}
+function cup(c,x,y){c.fillStyle='#f3ece0';c.beginPath();rr(c,x-6,y-7,12,9,3);c.fill();box(c,x-6,y-8,12,2.4,'#6fb0b0')}
+/* visitors: a grey otter in a blue scarf and a white duck, who come over in their own red boat */
+function duck(c,x,y,dir){
+  var nod=still?0:Math.sin(T*2.1)*2;c.save();c.translate(x,y);c.scale(dir,1);
+  oval(c,0,1,22,4,'rgba(30,20,10,.14)');seg(c,-3,-8,-4,-1,2.2,'#e8963a');seg(c,5,-8,4,-1,2.2,'#e8963a');oval(c,-1,0,6,2.2,'#e8963a');oval(c,7,0,6,2.2,'#e8963a');
+  c.fillStyle='#f6f1e6';c.beginPath();c.moveTo(-14,-24);c.quadraticCurveTo(-31,-32,-25,-15);c.closePath();c.fill();oval(c,0,-18,19,13,'#f6f1e6');
+  seg(c,10,-24,13,-34+nod,9,'#f6f1e6');disc(c,14,-38+nod,9,'#f6f1e6');
+  c.fillStyle='#f0a23c';c.beginPath();c.moveTo(21,-41+nod);c.lineTo(34,-37+nod);c.lineTo(21,-33+nod);c.closePath();c.fill();
+  disc(c,16,-40+nod,1.7,'#1c120d');c.strokeStyle='rgba(120,110,90,.5)';c.lineWidth=1.4;c.beginPath();c.arc(-2,-19,10,.2,1.7);c.stroke();
+  c.restore()}
+function friends(c){
+  var t=T,sip=still?0:ss(.7,1,Math.sin(t*.5+2.4)),chat=still?0:Math.max(0,Math.sin(t*2.3))*(Math.sin(t*.37)>0?1:0),h;
+  duck(c,590,DECK,1);
+  box(c,624,DECK-14,28,5,'#a9794a');box(c,627,DECK-9,4,9,'#8a6038');box(c,645,DECK-9,4,9,'#8a6038');
+  h=otter(c,{x:638,y:DECK-14,dir:1,pose:'sit',swing:.6,fur:'#9b8b7c',furd:'#766a5e',cream:'#f1e8d8',scarf:true,scarfCol:'#4f7fb5',hat:WS.rain>.15,mouth:sip<.2?chat*.5:0,hN:[lerp(27,25,sip),lerp(-31,-68,sip)],hF:[20,-26]});
+  cup(c,h.n[0]+2,h.n[1]-3);
+}
+/* Mochi doing whatever the hour calls for */
+function drawOtter(c){
+  var a=O.act,x=O.x,y=groundY(x),wet=WS.rain>.15,cold=WX.ok&&WX.temp!=null&&WX.temp<52,base={x:x,y:y,scarf:cold,hat:wet},h,t=T,k;
+  function P(o){for(var q in base)if(o[q]===undefined)o[q]=base[q];return otter(c,o)}
+  if(O.walking){P({dir:O.dir,walk:t*9,bob:Math.abs(Math.sin(t*9))*-2,hN:[10+Math.sin(t*9)*8,-46],hF:[8-Math.sin(t*9)*8,-46]});return}
+  if(INSIDE[a]||HAMMOCK[a]||AFLOAT[a])return;
+  if(a==='wake'){var st=Math.sin(t*.9);P({dir:1,lean:-.08+st*.06,tilt:-.25,mouth:.6+.4*Math.sin(t*.45),hN:[-30+st*3,-116],hF:[38+st*3,-118]})}
+  else if(a==='fish'||a==='fish2'){var bite=still?0:Math.max(0,Math.sin(t*.55))>.96?1:0,tx=x+150,ty=DECK-118+bite*8,bx=tx+8+Math.sin(t*.8)*3,by=714+Math.sin(t*1.9)*2+bite*7;
+    h=P({dir:1,y:DECK,pose:'sit',swing:1,lean:-.1-bite*.08,hN:[26,-36],hF:[18,-30]});
+    seg(c,h.f[0]-8,h.f[1]+6,tx,ty,2.6,'#7a5636');c.strokeStyle='rgba(240,240,240,.7)';c.lineWidth=1;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+12,(ty+by)/2,bx,by);c.stroke();
+    disc(c,bx,by,4,'#f3ece0');c.fillStyle='#d9573f';c.beginPath();c.arc(bx,by,4,Math.PI,0);c.fill()}
+  else if(a==='tea'||a==='tea2'||a==='rainwatch'||a==='teaf'){if(a==='teaf')friends(c);var sip=still?0:ss(.7,1,Math.sin(t*.5));h=P({dir:-1,y:DECK-14,pose:'sit',tilt:a==='rainwatch'?-.2:0,hN:[lerp(27,25,sip),lerp(-31,-68,sip)],hF:[20,-26]});cup(c,h.n[0]-2,h.n[1]-3);if(sip<.3)steam(c,h.n[0]-3,h.n[1]-12);steam(c,664,DECK-58)}
+  else if(a==='lunch'||a==='dine'||a==='dinef'){if(a==='dinef')friends(c);var bt=still?0:ss(.5,1,Math.sin(t*1.1));h=P({dir:-1,y:DECK-14,pose:'sit',mouth:bt>.8?.5:0,hN:[lerp(30,26,bt),lerp(-34,-66,bt)],hF:[22,-28]});
+    oval(c,706,DECK-43,12,5,'#f3ece0');box(c,695,DECK-46,22,3,'#6fb0b0');seg(c,h.n[0],h.n[1],h.n[0]-9,h.n[1]+8,1.6,'#3a261b');seg(c,h.n[0]+2,h.n[1]+1,h.n[0]-6,h.n[1]+10,1.6,'#3a261b');if(a!=='lunch')steam(c,704,DECK-50)}
+  else if(a==='garden'){var tip=still?.5:.5+.5*Math.sin(t*.8);h=P({dir:-1,lean:.12,hN:[30,-50+tip*6],hF:[24,-40+tip*6]});var cx=h.n[0]-10,cy=h.n[1]+2;
+    c.save();c.translate(cx,cy);c.rotate(-.35-tip*.3);box(c,-11,-9,20,17,'#6fb0b0');seg(c,-11,2,-27,-7,3.4,'#6fb0b0');disc(c,-28,-8,3.6,'#5a9a9a');c.strokeStyle='#6fb0b0';c.lineWidth=2.4;c.beginPath();c.arc(8,-9,8,Math.PI,0);c.stroke();c.restore();
+    if(!still&&tip>.35)for(k=0;k<7;k++){var u=((t*1.6+k/7)%1);disc(c,cx-30-u*30,cy-2+u*u*46,1.7,'rgba(190,225,240,.9)')}}
+  else if(a==='sweep'){var sx=x+(still?0:Math.sin(t*.22)*96),dr=Math.cos(t*.22)>=0?1:-1,stp=Math.sin(t*3.2);h=otter(c,{x:sx,y:DECK,dir:dr,lean:.16,scarf:cold,hat:wet,walk:t*2.2,hN:[26+stp*8,-44],hF:[14+stp*8,-58]});
+    var bx2=sx+dr*(50+stp*12);seg(c,h.f[0],h.f[1]-6,bx2,DECK-9,2.8,'#8a6038');c.fillStyle='#d6b46a';c.beginPath();c.moveTo(bx2-7,DECK-10);c.lineTo(bx2+7,DECK-10);c.lineTo(bx2+11+dr*3,DECK);c.lineTo(bx2-9+dr*3,DECK);c.closePath();c.fill()}
+  else if(a==='mend'){var hm=still?0:Math.abs(Math.sin(t*3.4));h=P({dir:-1,pose:'kneel',lean:.34,tilt:.2,hN:[36,-22-hm*20],hF:[30,-6]});
+    c.save();c.translate(h.n[0],h.n[1]);c.rotate(-.5-hm*.7);box(c,-2,-22,4,24,'#8a6038');box(c,-8,-28,16,8,'#55606a');c.restore();
+    if(!still&&hm<.12){c.strokeStyle='rgba(255,236,170,.9)';c.lineWidth=1.6;c.beginPath();for(k=0;k<4;k++){var an=-2.6+k*.45;c.moveTo(h.f[0]-8+Math.cos(an)*5,h.f[1]+4+Math.sin(an)*5);c.lineTo(h.f[0]-8+Math.cos(an)*11,h.f[1]+4+Math.sin(an)*11)}c.stroke()}}
+  else if(a==='lanterns'||a==='lightsout'){var up=still?1:.85+.15*Math.sin(t*2);h=P({dir:1,lean:-.06,tilt:-.3,hN:[20,-70-up*8],hF:[8,-42]});
+    for(k=0;k<4;k++)if(Math.abs(LAN[k][0]-20-x)<3)break;var L1=LAN[Math.min(k,3)];seg(c,h.n[0]-4,h.n[1]+16,L1[0]-2,L1[1]+16,2.2,'#6b4a33');
+    if(a==='lanterns')disc(c,L1[0]-2,L1[1]+13,3+Math.sin(t*9),'#ffd27a');else{c.fillStyle='#55606a';c.beginPath();c.moveTo(L1[0]-7,L1[1]+17);c.lineTo(L1[0]+3,L1[1]+17);c.lineTo(L1[0]-2,L1[1]+9);c.closePath();c.fill()}}
+  else if(a==='read'){var pg=still?0:Math.max(0,Math.sin(t*.9)-.9)*10;h=P({dir:1,y:DECK,pose:'lounge',lean:-.32,tilt:.34,hN:[30,-48],hF:[24,-44]});
+    c.save();c.translate(h.n[0]+2,h.n[1]-2);c.rotate(-.5);box(c,-11,-9,22,15,'#c8553d');box(c,-9,-8,18,12,'#f6efe2');seg(c,0,-8,0+pg*3,4-pg*8,1.2,'#b9a98a');c.restore()}
+  else if(a==='stargaze'){h=P({dir:1,lean:.22,tilt:-.38,hN:[30,-62],hF:[36,-52]})}
+  else if(a==='draw'){var ex=x+46,ey=groundY(ex),dab=still?0:Math.sin(t*1.7);
+    seg(c,ex-14,ey,ex-2,ey-88,3,'#8a6038');seg(c,ex+16,ey+2,ex+2,ey-88,3,'#8a6038');seg(c,ex+26,ey-5,ex+2,ey-80,2.4,'#7a5636');
+    box(c,ex-21,ey-94,44,52,'#f6efe2');c.strokeStyle='#8a6038';c.lineWidth=2;c.strokeRect(ex-21,ey-94,44,52);
+    /* the picture so far: sky, far shore, pond, sun and the boathouse */
+    box(c,ex-19,ey-92,40,20,'#bcd9ee');box(c,ex-19,ey-74,40,6,'#8fbf7f');box(c,ex-19,ey-68,40,24,'#7fb3d6');disc(c,ex+10,ey-84,4,'#f4c95d');box(c,ex-6,ey-72,14,9,'#d3c0a0');box(c,ex-8,ey-76,18,4,'#3f6a70');
+    box(c,ex-23,ey-42,48,4,'#8a6038');
+    h=P({dir:1,lean:.05,hN:[35,-68+dab*10],hF:[16,-40]});
+    seg(c,h.n[0],h.n[1],h.n[0]+12,h.n[1]-6,2,'#3a261b');disc(c,h.n[0]+13,h.n[1]-7,2.3,'#d9573f');
+    oval(c,h.f[0]+5,h.f[1]+2,11,7,'#e9d9b8',-.3);disc(c,h.f[0]+1,h.f[1],2,'#d9573f');disc(c,h.f[0]+7,h.f[1]-1,2,'#4f7fb5');disc(c,h.f[0]+9,h.f[1]+4,2,'#f4c95d')}
+  else P({dir:1});
+}
+function drawHammockOtter(c){
+  var br=still?0:Math.sin(T*1.1)*1.2,x=851,y=586;
+  c.fillStyle=FURD;c.beginPath();c.moveTo(876,y-2);c.quadraticCurveTo(902,y+6,896,y+34+Math.sin(T*.8)*2);c.quadraticCurveTo(888,y+10,870,y+6);c.closePath();c.fill();
+  oval(c,x+4,y-4-br*.5,30,14+br,FUR,.06);oval(c,x+2,y-8-br,20,7,CREAM,.06);
+  disc(c,x-26,y-10,15,FUR);disc(c,x-36,y-20,5,FUR);oval(c,x-34,y-4,9,7,CREAM);oval(c,x-41,y-6,3.6,3,DARK);
+  c.strokeStyle=DARK;c.lineWidth=1.8;c.lineCap='round';c.beginPath();c.arc(x-27,y-12,3,.15*Math.PI,.85*Math.PI);c.stroke();
+  if(!still){c.fillStyle='rgba(255,255,255,.7)';c.font='italic 600 15px Georgia,serif';for(var i=0;i<3;i++){var u=((T*.35+i/3)%1);c.globalAlpha=(1-u)*.8;c.fillText('z',x-46-u*26+Math.sin(u*6)*4,y-30-u*46)}c.globalAlpha=1}
+}
+function drawAfloat(c){
+  var a=O.act,t=T,cold=WX.ok&&WX.temp!=null&&WX.temp<52,wet=WS.rain>.15;
+  if(a==='swim'){ /* laps across the pond, with a dive now and then */
+    var u2=t*.15,sx=985+350*Math.sin(u2),sd=Math.cos(u2)>=0?1:-1,sy=800+7*Math.sin(u2*2.3),cyc=still?0:t%14,k;
+    c.strokeStyle='rgba(255,255,255,.32)';c.lineWidth=1.5;
+    if(cyc>10&&cyc<12.6){var dv=cyc-10;for(k=0;k<2;k++){c.beginPath();c.ellipse(sx,sy+4,14+dv*20+k*16,3+dv*4+k*3,0,0,TAU);c.stroke()}
+      if(dv<.55){c.fillStyle=FURD;c.beginPath();c.moveTo(sx-7,sy+4);c.quadraticCurveTo(sx-sd*4,sy-36*(1-dv),sx+sd*11,sy-28*(1-dv*1.6));c.quadraticCurveTo(sx+sd*2,sy-10,sx+8,sy+4);c.closePath();c.fill()}
+      else for(k=0;k<3;k++)disc(c,sx+sd*dv*14+k*8-8,sy-((dv*26+k*9)%16),1.7,'rgba(255,255,255,.6)');
+      return}
+    for(k=1;k<4;k++){c.beginPath();c.ellipse(sx-sd*(36+k*26),sy+4,12+k*7,2.5+k,0,0,TAU);c.stroke()}
+    var pd=Math.sin(t*5),hx=sx+sd*26,hy=sy-9;
+    c.save();c.beginPath();c.rect(sx-140,sy-80,280,86);c.clip();
+    c.fillStyle=FURD;c.beginPath();c.moveTo(sx-sd*40,sy+2);c.quadraticCurveTo(sx-sd*66,sy-2+pd*3,sx-sd*80,sy-9+pd*4);c.quadraticCurveTo(sx-sd*62,sy+9,sx-sd*38,sy+7);c.closePath();c.fill();
+    oval(c,sx-sd*12,sy+1,36,10,FUR);disc(c,hx-sd*10,hy-13,5.4,FUR);disc(c,hx-sd*10,hy-13,2.8,FURD);disc(c,hx,hy,17,FUR);oval(c,hx+sd*11,hy+5,10,8,CREAM);oval(c,hx+sd*20,hy+1,4,3.2,DARK);
+    disc(c,hx+sd*6,hy-4,2.6,'#1c120d');disc(c,hx+sd*7,hy-5,.9,'#fff');disc(c,hx+sd*5,hy+7,4,'rgba(236,128,110,.28)');
+    c.restore();
+    c.beginPath();c.ellipse(sx+sd*8,sy+7,52+3*pd,5,0,0,TAU);c.stroke();disc(c,sx+sd*46,sy+2+pd*2,1.8,'rgba(255,255,255,.65)');disc(c,sx+sd*52,sy+5-pd*2,1.4,'rgba(255,255,255,.55)');
+    return}
+  if(a==='row'){var u=t*.11,bx=930+340*Math.sin(u),by=794+16*Math.sin(2*u+1),dir=Math.cos(u)>=0?1:-1,oa=.9+.45*Math.sin(t*2),lk=[bx+dir*8,by-22],hx=lk[0]+dir*Math.sin(oa)*22,hy=lk[1]-Math.cos(oa)*16;
+    c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=1.5;for(var i=1;i<4;i++){c.beginPath();c.ellipse(bx-dir*(60+i*26),by+4,16+i*7,3+i,0,0,TAU);c.stroke()}
+    otter(c,{x:bx-dir*8,y:by-13,dir:dir,pose:'sit',scarf:cold,hat:wet,lean:-.12+.12*Math.sin(t*2),hN:[(hx-(bx-dir*8))*dir/OS,(hy-(by-13))/OS],hF:[(hx-(bx-dir*8))*dir/OS-5,(hy-(by-13))/OS+4]});
+    boat(c,bx,by);seg(c,hx,hy,lk[0]-dir*Math.sin(oa)*54,lk[1]+Math.cos(oa)*44,3.4,'#a9794a');oval(c,lk[0]-dir*Math.sin(oa)*58,lk[1]+Math.cos(oa)*47,9,4.4,'#a9794a',dir*(1.2-oa));
+    return}
+  var fx=1010+(still?0:70*Math.sin(t*.07)),fy=792+(still?0:5*Math.sin(t*.9));
+  c.save();c.beginPath();c.rect(fx-140,fy-90,300,97);c.clip();c.translate(fx,fy);c.rotate(still?0:.03*Math.sin(t*.8));
+  c.fillStyle=FURD;c.beginPath();c.moveTo(36,0);c.quadraticCurveTo(78,6,96,-2+Math.sin(t*1.3)*3);c.quadraticCurveTo(76,14,34,10);c.closePath();c.fill();
+  oval(c,0,0,46,17,FUR);oval(c,2,-6,34,9,CREAM);oval(c,40,-13,8,5,DARK,-.5);oval(c,48,-8,8,5,DARK,-.3);
+  disc(c,-50,-9,18,FUR);disc(c,-62,-21,5.4,FUR);oval(c,-56,-16,10,8,CREAM,-.4);oval(c,-62,-24,4,3.2,DARK);
+  c.strokeStyle=DARK;c.lineWidth=1.8;c.lineCap='round';c.beginPath();c.arc(-46,-13,3.2,1.1*Math.PI,1.9*Math.PI);c.stroke();
+  seg(c,-20,-6,-8,-15,8,FUR);seg(c,8,-6,-2,-15,8,FUR);cup(c,-5,-15);steam(c,-6,-24);
+  c.restore();
+  c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1.5;c.beginPath();c.ellipse(fx,fy+7,72+4*Math.sin(t*1.3),8,0,0,TAU);c.stroke();c.beginPath();c.ellipse(fx,fy+8,98+5*Math.sin(t*1.3+1),12,0,0,TAU);c.stroke();
+}
+var PADS=[[1250,820,26,1],[1330,848,22,0],[1400,810,24,1],[1480,842,28,0],[660,862,24,0],[736,846,20,1],[1180,872,20,0]];
+function drawPads(c){
+  PADS.forEach(function(p,i){var b=Math.sin(T*.8+i)*1.5;c.fillStyle=i%2?'#5a9c58':'#4f8f4d';c.beginPath();c.ellipse(p[0],p[1]+b,p[2],p[2]*.36,0,.35,TAU-.1);c.lineTo(p[0],p[1]+b);c.closePath();c.fill();
+    if(p[3]){for(var k=0;k<5;k++)oval(c,p[0]+6+Math.cos(k*1.256)*5,p[1]+b-5+Math.sin(k*1.256)*2.4,5,2.8,k%2?'#f6c5d3':'#f0a3b8',k*1.256);disc(c,p[0]+6,p[1]+b-6,2.2,'#f6dc8a')}});
+}
+var REEDS=[];(function(){var r=rng(7),i;for(i=0;i<26;i++)REEDS.push([1420+r()*190,120+r()*110,r()*TAU,r()<.22]);for(i=0;i<12;i++)REEDS.push([r()*120,90+r()*80,r()*TAU,r()<.2])})();
+function drawReeds(c){
+  c.lineCap='round';
+  REEDS.forEach(function(r,i){var sw=Math.sin(T*1.1+r[2])*9*S.windK,tx=r[0]+sw+(i%3-1)*10,ty=VH-r[1];c.strokeStyle=i%2?'#5c8a4a':'#4a7740';c.lineWidth=4;c.beginPath();c.moveTo(r[0],VH+4);c.quadraticCurveTo(r[0]+sw*.3,VH-r[1]*.5,tx,ty);c.stroke();
+    if(r[3])seg(c,tx,ty+6,tx-sw*.12,ty+30,7.5,'#7a4a2c')});
+}
+
+/* ---------- small lives around the pond ---------- */
+var SMOKE=[],smokeT=0,BIRD={t:-99,y:0},birdT=14;
+function drawAir(dt){
+  var i;
+  if(stoveOn()&&!still){smokeT-=dt;if(smokeT<=0){smokeT=.55;SMOKE.push([1164,326,T,Math.random()*4-2])}}
+  for(i=SMOKE.length-1;i>=0;i--){var p=SMOKE[i],age=T-p[2];if(age>6){SMOKE.splice(i,1);continue}disc(g,p[0]+age*(5+WS.wind*1.3)+p[3]*age,p[1]-age*20,6+age*4,css(mix(S.hor,[.9,.9,.92],.5),.3*(1-age/6)))}
+  if(!still&&ENV.dayF>.6&&WS.rain<.3){birdT-=dt;if(birdT<=0){birdT=38+Math.random()*40;BIRD={t:T,y:110+Math.random()*170}}}
+  var ba=T-BIRD.t;if(ba>=0&&ba<16){g.strokeStyle=css(mul([.25,.28,.34],S.amb),.8);g.lineWidth=1.8;g.lineCap='round';for(i=0;i<5;i++){var bx=-60+ba*112-Math.abs(i-2)*22,by=BIRD.y+Math.abs(i-2)*10+Math.sin(ba*2+i)*3,fl=Math.sin(T*9+i)*4;g.beginPath();g.moveTo(bx-7,by-fl);g.lineTo(bx,by);g.lineTo(bx+7,by-fl);g.stroke()}}
+  /* dragonflies by day */
+  if(ENV.dayF>.5&&WS.rain<.2&&!still){for(i=0;i<3;i++){var dx=1380+i*60+70*Math.sin(T*.5+i*2.1)+30*Math.sin(T*1.7+i),dy=760-i*22+26*Math.sin(T*.8+i*1.3);seg(g,dx-7,dy,dx+7,dy,1.8,css(mul([.1,.45,.55],S.amb)));g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.ellipse(dx-1,dy-3-Math.sin(T*40)*1.5,6,2,-.4,0,TAU);g.ellipse(dx+3,dy-3+Math.sin(T*40)*1.5,6,2,.4,0,TAU);g.fill()}}
+}
+function drawGlow(){
+  var i,fog=Math.min(1,WS.fog);g.globalCompositeOperation='lighter';
+  for(i=0;i<4;i++){if(!lanternOn(i,O.m,O.set))continue;var x=LAN[i][0],y=LAN[i][1],fl=still?1:.92+.08*Math.sin(T*7+i*3),gr=g.createRadialGradient(x,y,2,x,y,96+60*fog);
+    gr.addColorStop(0,css([1,.8,.5],.5*fl));gr.addColorStop(.3,css([1,.7,.36],.2*fl));gr.addColorStop(1,css([1,.6,.3],0));g.fillStyle=gr;g.fillRect(x-160,y-160,320,320)}
+  if(insideLit()){var wg=g.createRadialGradient(1103,533,10,1103,533,120);wg.addColorStop(0,css([1,.8,.5],.24*ENV.lampF+.04));wg.addColorStop(1,css([1,.7,.4],0));g.fillStyle=wg;g.fillRect(983,413,240,240)}
+  /* fireflies on dry evenings */
+  var fly=ss(1,-6,ENV.sa)*(1-Math.min(1,WS.rain*3))*(O.m<1380&&O.m>720?1:.4);
+  if(fly>.03)for(i=0;i<14;i++){var fx=(i<8?40+i*46:1380+(i-8)*36)+26*Math.sin(T*.4+i*1.9),fy=(i<8?560:740)+(i%4)*26+18*Math.sin(T*.55+i*2.7),al=fly*(still?.6:Math.max(0,Math.sin(T*1.3+i*2.2)));
+    var fg=g.createRadialGradient(fx,fy,0,fx,fy,9);fg.addColorStop(0,css([.85,1,.5],al));fg.addColorStop(1,css([.7,1,.4],0));g.fillStyle=fg;g.fillRect(fx-9,fy-9,18,18)}
+  g.globalCompositeOperation='source-over';
+}
+var DROPS=[];(function(){var r=rng(3);for(var i=0;i<280;i++)DROPS.push([r()*(VW+300),r()*VH,.75+r()*.5])})();
+function drawWeather(dt){
+  var rain=Math.min(1,WS.rain),fog=Math.min(1,WS.fog),i;
+  if(rain>.03){var snow=WS.snow>.5,n=Math.floor(DROPS.length*Math.min(1,rain*1.2)),v=snow?70:980,sl=(snow?.5:.16)*S.windK;g.strokeStyle=css([.82,.88,.97],snow?.8:.2+.22*rain);g.lineWidth=snow?2.4:1.3;g.lineCap='round';g.beginPath();
+    for(i=0;i<n;i++){var d=DROPS[i];if(!still){d[1]+=v*d[2]*dt;d[0]+=v*d[2]*dt*sl;if(d[1]>VH){d[1]-=VH+30;d[0]=Math.random()*(VW+300)-300*sl}if(d[0]>VW+300)d[0]-=VW+300}
+      g.moveTo(d[0]-150,d[1]);g.lineTo(d[0]-150+(snow?.6:22*sl),d[1]+(snow?.6:22))}
+    g.stroke()}
+  if(fog>.02){var fg=g.createLinearGradient(0,0,0,VH);fg.addColorStop(0,css(S.hor,fog*.4));fg.addColorStop(.56,css(S.hor,fog*.78));fg.addColorStop(1,css(S.hor,fog*.36));g.fillStyle=fg;g.fillRect(0,0,VW,VH)}
+  if(flash>.01){g.fillStyle=css([.85,.88,1],flash*.28);g.fillRect(0,0,VW,VH)}
+  var vg=g.createRadialGradient(VW/2,VH*.52,VH*.45,VW/2,VH*.52,VW*.72);vg.addColorStop(0,'rgba(4,8,16,0)');vg.addColorStop(1,'rgba(4,8,16,'+(.16+.2*(1-ENV.dayF)).toFixed(3)+')');g.fillStyle=vg;g.fillRect(0,0,VW,VH);
+}
+
+/* ---------- putting a frame together ---------- */
+var CW=0,CH=0,SC=1,camX=0,camY=0,VV=VW,camInit=false;
+function resize(){
+  var w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),d=Math.min(window.devicePixelRatio||1,2),px=w*h*d*d;if(px>2.4e6)d*=Math.sqrt(2.4e6/px);
+  CW=Math.round(w*d);CH=Math.round(h*d);[cv,A,L].forEach(function(c){c.width=CW;c.height=CH});SC=Math.max(CW/VW,CH/VH)*1.15;VV=Math.min(VW,CW/SC);camY=clamp(566-CH/SC/2,0,VH-CH/SC);camInit=false}
+function view(c){c.setTransform(SC,0,0,SC,-camX*SC,-camY*SC)}
+function lights(){
+  var i,fog=Math.min(1,WS.fog);gl.setTransform(1,0,0,1,0,0);gl.globalCompositeOperation='source-over';gl.fillStyle=css(S.amb);gl.fillRect(0,0,CW,CH);
+  view(gl);gl.globalCompositeOperation='lighter';
+  function pool(x,y,r,col,a){var gr=gl.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,css(col,a));gr.addColorStop(.35,css(col,a*.55));gr.addColorStop(1,css(col,0));gl.fillStyle=gr;gl.fillRect(x-r,y-r,2*r,2*r)}
+  var need=1-Math.min(1,lum(S.amb));
+  for(i=0;i<4;i++)if(lanternOn(i,O.m,O.set))pool(LAN[i][0],LAN[i][1]+20,250-60*fog,[1,.74,.42],.95*need+.1);
+  if(insideLit()){pool(1103,533,150,[1,.8,.5],.9*need+.1);pool(966,548,70,[1,.8,.5],.7*need)}
+  gl.setTransform(1,0,0,1,0,0);gl.globalCompositeOperation='destination-in';gl.drawImage(A,0,0);
+  ga.setTransform(1,0,0,1,0,0);ga.globalCompositeOperation='multiply';ga.drawImage(L,0,0);ga.globalCompositeOperation='source-over';
+}
+function draw(dt){
+  var vw=CW/SC,vh=CH/SC,ox=O.walking?O.x:INSIDE[O.act]?1100:O.act==='float'?1010:O.act==='swim'?(vw<900?985+350*Math.sin(T*.15):985):O.act==='row'?(vw<900?930+340*Math.sin(T*.11):930):O.x;
+  var tx=clamp(lerp(880,ox,vw<900?1:.75)-vw/2,0,VW-vw),ty=clamp(566-vh/2,0,VH-vh);
+  if(!camInit||still){camX=tx;camY=ty;camInit=true}else{camX+=(tx-camX)*(1-Math.exp(-dt*1.4));camY=ty}
+  view(g);drawSky();drawFar();drawWater(dt);drawMirror();
+  ga.setTransform(1,0,0,1,0,0);ga.clearRect(0,0,CW,CH);view(ga);
+  var onBank=O.x<400&&!INSIDE[O.act]&&!HAMMOCK[O.act]&&!AFLOAT[O.act];
+  drawBank(ga);drawTree(ga);if(onBank)drawOtter(ga);drawGarden(ga);drawHouse(ga);
+  var inHam=HAMMOCK[O.act]&&!O.walking;hammock(ga,inHam,0);if(inHam){drawHammockOtter(ga);hammock(ga,inHam,1)}
+  if(!onBank)drawOtter(ga);
+  if(!(O.act==='row'&&!O.walking)){boat(ga,548,720+Math.sin(T*.9)*1.5);seg(ga,610,700,606,DECK+10,1.6,'#efe6d2')}
+  if(O.goal==='teaf'||O.goal==='dinef'){boat(ga,700,722+Math.sin(T*.9+1)*1.5,'#c8553d');seg(ga,762,702,726,DECK+10,1.6,'#efe6d2')}
+  if(AFLOAT[O.act]&&!O.walking)drawAfloat(ga);
+  drawPads(ga);drawReeds(ga);
+  lights();
+  g.setTransform(1,0,0,1,0,0);g.drawImage(A,0,0);view(g);
+  drawAir(dt);drawGlow();drawWeather(dt);
+}
+
+/* ---------- the card: what Mochi is doing, the Los Angeles clock and the weather as last reported ---------- */
+function setText(id,s){var el=$(id);if(el&&el.textContent!==s)el.textContent=s}
+function caption(){
+  var ms=nowMs(),t=laTime(ms),w='',say='Mochi '+(SAYS[O.goal]||'keeps this pond')+'.';
+  setText('now',say);setText('clock','Los Angeles'+(t?' \u00b7 '+t:'')+(peek>=0?' (peeking)':''));
+  if(WX.ok){w=WX.phrase+(WX.temp!=null?(WX.phrase?', ':'')+Math.round(WX.temp)+'\u00b0F':'');if(Date.now()-WX.at>18e5)w+=' \u00b7 as of '+laTime(WX.at)}
+  if(WX.ok&&WX.src)w+=' ('+WX.src+')';
+  setText('wx',w);setText('moon',moonName()+(ENV.frac>=.03&&ENV.frac<=.97?', '+Math.round(ENV.frac*100)+'% lit':''));cv.setAttribute('aria-label','A boathouse on a pond at '+(t||'this hour')+' in Los Angeles'+(w?', '+w:'')+'. '+say);
+}
+$('peekBtn').addEventListener('click',function(){
+  var on=peek<0;peek=on?Math.round(laMin(Date.now())/5)*5%1440:-1;$('hour').value=on?peek:720;$('peekBox').classList.toggle('hide',!on);
+  dayShift=0;setText('dayLbl','Showing today\u2019s routine.');
+  this.textContent=on?'Back to now':'Peek at another hour';this.setAttribute('aria-expanded',on?'true':'false');caption();if(on)$('hour').focus()});
+$('hour').addEventListener('input',function(){peek=+this.value;caption()});
+$('dayBtn').addEventListener('click',function(){dayShift=(dayShift+1)%7;O.lastM=-99;setText('dayLbl',dayShift?'Showing the routine for '+dayShift+' day'+(dayShift>1?'s':'')+' from now.':'Showing today\u2019s routine.')});
+
+/* ---------- live weather for Los Angeles, read through the viewer's AccuWeather connector ---------- */
+/* cloud cover by AccuWeather icon number, used only when the reading carries no cloud percentage */
+var ICOV={1:.02,2:.15,3:.4,4:.55,5:.2,6:.75,7:.92,8:1,11:.9,12:.9,13:.85,14:.55,15:.95,16:.9,17:.6,18:1,19:.9,20:.85,21:.55,22:1,23:.85,24:.5,25:.9,26:.9,29:.9,30:.05,31:.1,32:.2,33:.02,34:.15,35:.4,36:.55,37:.25,38:.75,39:.55,40:.85,41:.6,42:.9,43:.85,44:.9};
+function num(s){var m=/-?\d+(\.\d+)?/.exec(String(s==null?'':s));return m?parseFloat(m[0]):NaN}
+function has(list,v){return list.indexOf(v)>=0}
+function wxNote(s,btn){var n=$('note');n.textContent=s||'';n.classList.toggle('hide',!s);$('allow').classList.toggle('hide',!btn)}
+function findCC(p,depth){if(!p||typeof p!=='object'||depth>3)return null;if(p.currentConditions&&typeof p.currentConditions==='object')return p.currentConditions;for(var k in p){var r=findCC(p[k],depth+1);if(r)return r}return null}
+function readWx(p,at){
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}
+  var c=findCC(p,0);
+  if(!c){wxNote(WX.ok?'':'AccuWeather answered without a reading. The sky is shown clear for now.');return}
+  var x=c.extended||{},ic=+c.iconCode||0,ph=String(c.phrase||'').slice(0,48),lo=ph.toLowerCase(),cov=num(x.cloudCover)/100,rain=0,snow=0,th=0,fog=0;
+  if(!(cov>=0&&cov<=1))cov=ICOV[ic]!=null?ICOV[ic]:.2;
+  if(has([12,13,14,39,40],ic))rain=.45; else if(ic===18)rain=.8; else if(has([15,16,17,41,42],ic)){rain=.9;th=1} else if(has([25,26,29],ic))rain=.55; else if(has([19,20,21,22,23,43,44],ic)){rain=.5;snow=1}
+  if(/thunder|t-storm/.test(lo)){th=1;rain=Math.max(rain,.8)}
+  if(/snow|flurr/.test(lo)){snow=1;rain=Math.max(rain,.5)} else if(/drizzle|sprinkle/.test(lo))rain=.3; else if(/heavy rain|downpour/.test(lo))rain=1; else if(/rain|shower/.test(lo))rain=Math.max(rain,.45);
+  if(ic===11||/fog/.test(lo))fog=.9; else if(ic===5||ic===37||/haz|smok|mist/.test(lo))fog=.3;
+  var vis=num(x.visibility); if(vis>=0&&/mi\b/.test(String(x.visibility)))fog=Math.max(fog,vis<1?.9:vis<3?.45:vis<6?.15:0);
+  if(rain>0)cov=Math.max(cov,.75); if(fog>.5)cov=Math.max(cov,.5);
+  var wind=+c.windSpeedImperial; if(!(wind>=0))wind=+x.windValue; if(!(wind>=0))wind=num(x.wind); if(!(wind>=0))wind=5;
+  var gust=num(x.gusts); if(gust>wind)wind=wind*.6+gust*.4;
+  var temp=c.temperatureValue==null?NaN:+c.temperatureValue; if(!isFinite(temp))temp=num(c.temperature);
+  WX={ok:true,phrase:ph,temp:isFinite(temp)?temp:null,cov:cov,rain:rain,snow:snow,fog:fog,wind:Math.min(60,wind),th:th,at:at||Date.now()};
+  wxNote(''); caption();
+}
+/* outside Claude there is no connector, so the page asks NOAA's downtown Los Angeles station itself */
+function readNoaa(p){
+  if(!p||typeof p!=='object'){wxNote(WX.ok?'':'NOAA answered without a reading. The sky is shown clear for now.');return}
+  var ph=String(p.textDescription||'').slice(0,48),lo=ph.toLowerCase(),val=function(q){return q&&typeof q.value==='number'?q.value:NaN},unit=function(q){return String(q&&q.unitCode||'')};
+  var temp=val(p.temperature); if(isFinite(temp)&&!/degF/.test(unit(p.temperature)))temp=temp*9/5+32;
+  var wind=val(p.windSpeed); if(isFinite(wind))wind=/m_s/.test(unit(p.windSpeed))?wind*2.237:wind*.621; else wind=5;
+  var gust=val(p.windGust); if(isFinite(gust)){gust=/m_s/.test(unit(p.windGust))?gust*2.237:gust*.621;if(gust>wind)wind=wind*.6+gust*.4}
+  var AMT={SKC:0,CLR:0,FEW:.15,SCT:.4,BKN:.75,OVC:1,VV:1},cov=-1,ls=p.cloudLayers||[],rain=0,snow=0,th=0,fog=0;
+  for(var i=0;i<ls.length;i++){var am=AMT[ls[i]&&ls[i].amount];if(am!=null&&am>cov)cov=am}
+  if(cov<0)cov=/overcast/.test(lo)?1:/mostly cloudy/.test(lo)?.75:/partly/.test(lo)?.4:/cloud/.test(lo)?.9:/mostly (clear|sunny)|fair/.test(lo)?.12:.03;
+  if(/thunder/.test(lo)){th=1;rain=.85}
+  if(/snow|flurr|sleet|ice/.test(lo)){snow=1;rain=Math.max(rain,.5)} else if(/drizzle|light rain|sprinkle/.test(lo))rain=Math.max(rain,.3); else if(/heavy rain/.test(lo))rain=1; else if(/rain|shower/.test(lo))rain=Math.max(rain,.55);
+  if(/fog/.test(lo))fog=.8; else if(/mist|haz|smoke/.test(lo))fog=.3;
+  var vis=val(p.visibility); if(isFinite(vis))fog=Math.max(fog,vis<1600?.9:vis<4800?.45:vis<9600?.15:0);
+  if(rain>0)cov=Math.max(cov,.75); if(fog>.5)cov=Math.max(cov,.5);
+  if(!ph&&!isFinite(temp)){wxNote(WX.ok?'':'NOAA has no current reading. The sky is shown clear for now.');return}
+  var at=Date.parse(p.timestamp||'');
+  WX={ok:true,src:'NOAA',phrase:ph,temp:isFinite(temp)?temp:null,cov:cov,rain:rain,snow:snow,fog:fog,wind:Math.min(60,wind),th:th,at:isFinite(at)?at:Date.now()};
+  wxNote(''); caption();
+}
+(function(){
+  /* the connector's name exactly as it is listed in claude.ai, registered mark included */
+  var SRV='AccuWeather\u00ae',TOOL='widgets-current-claude',IN={queryParams:{locationKey:'347625',unit:'imperial',lang:'en'}},mcp=null,retried=false,tries=0;
+  function got(r){retried=false;var p=r&&(r.payload!=null?r.payload:r.structuredContent);
+    if(p==null&&r&&r.content&&r.content.length)for(var n=0;n<r.content.length;n++)if(r.content[n]&&r.content[n].type==='text'){p=r.content[n].text;break}
+    readWx(p,r&&r.cache&&r.cache.storedAt)}
+  function once(){if(mcp)mcp.callTool(SRV,TOOL,IN).then(got,bad)}
+  /* each kind of failure gets its own plain message; denials drop the old reading, hiccups keep it */
+  function bad(er){
+    var c=er&&er.code,keepOld=false,btn=false,msg;
+    if(c==='user_changed')return;
+    if(c==='needs_reauth')msg='Reconnect AccuWeather in claude.ai Settings \u2192 Connectors to bring back live weather.';
+    else if(c==='server_not_connected'||c==='selection_required'||c==='server_not_found')msg='AccuWeather isn\u2019t connected. Check claude.ai Settings \u2192 Connectors for live weather.';
+    else if(c==='approval_required'||c==='consent_required'){msg='Live weather needs your OK.';btn=true}
+    else if(c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed')msg='Live weather isn\u2019t available in this view.';
+    else if(c==='held_export')msg=(er.message&&String(er.message).slice(0,200))||'Live weather isn\u2019t available in this view.';
+    else if(c==='tool_error'||c==='response_too_large'||c==='bad_request'||c==='transform_error'){keepOld=true;msg='AccuWeather reported a problem.'}
+    else{keepOld=true;msg='The weather service didn\u2019t answer.';
+      if(er&&er.retryable===true&&!retried){retried=true;setTimeout(once,Math.min(6e4,er.retryAfterMs||2500)+Math.random()*2000)}}
+    if(!keepOld)WX={ok:false};
+    wxNote(msg+(WX.ok?' Showing the last reading.':' The sky is shown clear for now.'),btn); caption();
+  }
+  function begin(m){
+    if(!m){wxNote('Live weather isn\u2019t available in this view, so the sky is shown clear.');return}
+    mcp=m; $('allow').addEventListener('click',function(){wxNote('Asking for the weather\u2026');once();this.blur()});
+    try{m.watchTool(SRV,TOOL,IN,function(ev){if(ev&&ev.type==='data')got(ev.result);else if(ev&&ev.type==='error')bad(ev.error)},{refetchInterval:6e5,cache:{staleTime:3e5,gcTime:36e5}})}catch(e){once()}
+  }
+  var asked=false;
+  function noaa(){
+    if(typeof fetch!=='function'){wxNote('Live weather isn\u2019t available in this browser, so the sky is shown clear.');return}
+    fetch('https://api.weather.gov/stations/KCQT/observations/latest',{headers:{Accept:'application/geo+json'}}).then(function(r){if(!r.ok)throw new Error('status '+r.status);return r.json()})
+      .then(function(j){if(!mcp)readNoaa(j&&j.properties)},function(){if(!mcp)wxNote('The weather service didn\u2019t answer.'+(WX.ok?' Showing the last reading.':' The sky is shown clear for now.'))});
+  }
+  /* inside Claude the connector is there at once; if it has not shown up after a moment, this is a page on the open web */
+  function seek(){
+    if(window.claude&&typeof window.claude.use==='function'){try{window.claude.use('mcp').then(begin,function(){begin(null)})}catch(e){begin(null)}}
+    else{if(tries===6&&!asked){asked=true;noaa();setInterval(function(){if(!mcp)noaa()},6e5)}if(tries++<40)setTimeout(seek,250)}
+  }
+  seek();
+})();
+
+/* ---------- loop: about thirty frames a second is plenty for a quiet pond ---------- */
+var last=0,capT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=(now-last)/1000; if(dt<.03)return; last=now; dt=Math.min(.1,dt); if(!still){T+=dt;cloudT+=dt*S.windK}
+  var ms=nowMs(),m=laMin(ms),day0=ms-m*6e4,st=sunTimes(day0);st.plan=planFor(day0);
+  astro(ms);weather(dt);colours();stepOtter(dt,m,st);
+  capT-=dt;if(capT<=0){capT=2;caption()}
+  draw(dt);
+}
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
