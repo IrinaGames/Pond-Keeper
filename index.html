@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Pond Keeper</title>
-<meta name="claude:search" content="A living 3D scene of an otter named Mochi who keeps a small boathouse on a pond. His day follows real Los Angeles time and weather: fishing at dawn, tea, gardening, rowing, naps, friends over, lighting the lanterns at dusk and stargazing, under the real sun, moon phase, clouds and rain. Watch it like a window, or peek at another hour. Lantern glow, mist, falling petals and fireflies; also called an ambient scene, cozy companion, living wallpaper or weather clock.">
+<meta name="claude:search" content="A living 3D scene of an otter named Mochi who keeps a small boathouse on a pond. His day follows real Los Angeles time and weather: fishing at dawn, tea, gardening, rowing, naps, friends over, lighting the lanterns at dusk and stargazing, under the real sun, moon phase, clouds and rain. Watch it like a window, drag a slider to see another hour, and switch on sound: water, frogs and night insects, a soft flute by day. Lantern glow, mist, petals and fireflies; also called an ambient scene, cozy companion, living wallpaper or weather clock.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: the scene fills the frame like a window; one caption card sits in the lower-left corner. Single theme by choice: the card stays dark glass so it reads over any hour of the day. */
+/* Layout idea: the scene fills the frame like a window. A caption card sits lower-left and folds down to a single line; a slim dock lower-right (along the top on a phone) holds the sound switch and the hour slider, so the day can be scrubbed with the card out of the way. Single theme by choice: dark glass reads over any hour of the day. */
 :root{
   color-scheme:dark;
   --ink:#f6efe2; --dim:rgba(246,239,226,.74); --panel:rgba(12,18,34,.66); --line:rgba(246,239,226,.2); --lamp:#ffcf8a; --water:#0a1226;
+  --edge:clamp(12px,3vw,32px); --edgeB:clamp(12px,4vh,32px);
   --display:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
@@ -21,21 +22,47 @@ body{background:linear-gradient(#02030c 0%,#0d1634 60%,#1b2a55 100%);color:var(-
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
 .hide{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,transparent 54%,rgba(2,3,12,.55) 100%)}
 #grain{position:fixed;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay}
-#card{position:fixed;left:clamp(12px,3vw,32px);bottom:clamp(12px,4vh,32px);width:min(336px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;
-  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px 18px 14px;backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:0 18px 50px rgba(0,0,0,.36)}
-#card h1{font:italic 400 26px/1.15 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
-#now{margin:0;font-size:15.5px}
+.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:0 14px 40px rgba(0,0,0,.34)}
+.icon{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:999px;background:rgba(246,239,226,.07);border:1px solid var(--line);color:var(--ink)}
+.icon:hover{background:rgba(246,239,226,.16)}
+.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pill{background:rgba(255,207,138,.1);border:1px solid rgba(255,207,138,.42);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--lamp);white-space:nowrap}
+.pill:hover{background:rgba(255,207,138,.2)}
+/* the card */
+#card{position:fixed;left:var(--edge);bottom:var(--edgeB);width:min(336px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;border-radius:18px;padding:13px 13px 14px 18px}
+#head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#card h1{font:italic 400 26px/1.15 var(--display);margin:2px 0 0;letter-spacing:-.01em;text-wrap:balance}
+#now{margin:0;font-size:15.5px;padding-right:5px}
+#more{display:flex;flex-direction:column;gap:6px;padding-right:5px}
 #meta{margin:0;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:2px 10px;font-variant-numeric:tabular-nums}
 #note{margin:0;font-size:12px;line-height:1.35;color:var(--dim)}
-#row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.pill{background:rgba(255,207,138,.1);border:1px solid rgba(255,207,138,.42);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--lamp)}
-.pill:hover{background:rgba(255,207,138,.2)}
-#peekBox{display:flex;flex-direction:column;gap:6px;margin-top:2px;font-size:12.5px;color:var(--dim)}
-#dayBtn{align-self:flex-start}
-#hour{width:100%;margin:0;accent-color:var(--lamp)}
+#allow{align-self:flex-start;margin-top:2px}
+/* folded down: one line saying what Mochi is doing, and the button that opens the card again */
+#card.min{width:auto;max-width:min(440px,calc(100% - 24px));flex-direction:row;align-items:center;gap:10px;border-radius:999px;padding:5px 5px 5px 16px}
+#card.min h1,#card.min #more{display:none}
+#card.min #head{order:2}
+#card.min #now{font-size:14px;padding:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card.min #fold svg{transform:rotate(180deg)}
+/* the dock: sound, the Los Angeles time being shown, and the slider that moves it */
+#dock{position:fixed;right:var(--edge);bottom:var(--edgeB);max-width:calc(100% - 24px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#bar{display:flex;align-items:center;gap:10px;border-radius:999px;padding:5px 16px 5px 5px;max-width:100%}
+#peekT{flex:none;min-width:64px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+#hour{width:clamp(130px,19vw,250px);min-width:0;margin:0;accent-color:var(--lamp)}
+#peekRow{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;border-radius:999px;padding:5px 5px 5px 14px;font-size:12.5px;color:var(--dim)}
+#sound .off{display:none}
+#sound[aria-pressed="false"] .on{display:none}
+#sound[aria-pressed="false"] .off{display:inline}
+#sound[aria-pressed="true"]{background:rgba(255,207,138,.16);border-color:rgba(255,207,138,.5);color:var(--lamp)}
+@media (max-width:760px){
+  #dock{top:12px;bottom:auto;left:12px;right:12px;max-width:none;flex-direction:column-reverse;align-items:stretch}
+  #hour{flex:1;width:auto}
+  #peekRow{align-self:flex-end}
+}
+@media (pointer:coarse){.icon{width:40px;height:40px}.pill{padding:8px 14px}#hour{height:28px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -43,14 +70,24 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 <canvas id="scene" role="img" aria-label="An otter's boathouse on a pond, shown at the current hour and weather in Los Angeles"></canvas>
 <div id="vig" aria-hidden="true"></div>
 <div id="grain" aria-hidden="true"></div>
-<section id="card" aria-labelledby="ttl">
-  <h1 id="ttl">The Pond Keeper</h1>
+<section id="card" class="glass" aria-labelledby="ttl">
+  <div id="head"><h1 id="ttl">The Pond Keeper</h1><button id="fold" class="icon" type="button" aria-expanded="true" aria-controls="more" aria-label="Minimize this panel" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <p id="now" role="status">Mochi the otter keeps this pond.</p>
-  <p id="meta"><span id="clock">Los Angeles</span><span id="wx"></span><span id="moon"></span></p>
-  <p id="note">Checking the weather&hellip;</p>
-  <div id="row"><button id="allow" class="pill hide" type="button">Allow live weather</button><button id="peekBtn" class="pill" type="button" aria-expanded="false" aria-controls="peekBox">Peek at another hour</button></div>
-  <div id="peekBox" class="hide"><label for="hour" id="hourLbl">Drag to another hour of today</label><input id="hour" type="range" min="0" max="1435" step="5" value="720"><button id="dayBtn" class="pill" type="button">Show a different day&rsquo;s routine</button><span id="dayLbl">Showing today&rsquo;s routine.</span></div>
+  <div id="more">
+    <p id="meta"><span id="clock">Los Angeles</span><span id="wx"></span><span id="moon"></span></p>
+    <p id="note">Checking the weather&hellip;</p>
+    <button id="allow" class="pill hide" type="button">Allow live weather</button>
+  </div>
 </section>
+<div id="dock">
+  <div id="peekRow" class="glass hide"><span id="dayLbl">Today&rsquo;s routine</span><button id="dayBtn" class="pill" type="button">Another day</button><button id="nowBtn" class="pill" type="button">Back to now</button></div>
+  <div id="bar" class="glass" role="group" aria-label="Sound, and the hour being shown">
+    <button id="sound" class="icon" type="button" aria-pressed="false" aria-label="Turn sound on" title="Sound is off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><g class="on"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></g><g class="off"><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></g></svg></button>
+    <label id="peekT" for="hour">Now</label>
+    <input id="hour" type="range" min="0" max="1435" step="5" value="720" aria-describedby="hourHint">
+    <span id="hourHint" class="sr">Drag to see another hour of the day in Los Angeles.</span>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -64,7 +101,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var cv=$('scene');
-function fail(){var n=$('note');n.textContent='This browser could not start 3D graphics, so the pond cannot be drawn here. Try a recent desktop browser.';n.classList.remove('hide');$('row').classList.add('hide')}
+function fail(){var n=$('note');n.textContent='This browser could not start 3D graphics, so the pond cannot be drawn here. Try a recent desktop browser.';n.classList.remove('hide');$('dock').classList.add('hide')}
 if(!window.THREE){ fail(); return; }
 var renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true}); }catch(e){ fail(); return; }
@@ -508,7 +545,7 @@ var teaRows=[];
   for(var t=0;t<900&&sh[0].count+sh[1].count<96;t++){
     var q2=t%3; if(q2===0){x=-22+rnd()*13;z=-24+rnd()*36}else if(q2===1){x=-40+rnd()*80;z=farZ(x)-1.2-rnd()*9}else{x=-19+rnd()*38;z=13.6+rnd()*2.6}
     var d=landD(x,z); if(d<.9||(x>-12.4&&x<-8.2&&z>-2.4&&z<4.2)||Math.hypot(x-TREE[0],z-TREE[1])<2.2)continue;
-    if(q2===2&&Math.abs(x)<9)continue;
+    if(q2===2&&Math.abs(x)<15)continue;
     s2=.7+rnd()*.9; CC.setScalar(.8+rnd()*.5); put(sh[(n++)%2],x,height(x,z)-.02,z,rnd()*6,s2,s2*.9,s2,CC)}
   /* a few tall palms on the far shore, because this is Los Angeles */
   function palm(seed){var r=rng(seed),T=[],C=[],p=vec(0,0,0),h=7+r()*3,lean=(r()-.5)*.5,i,pts=[];
@@ -852,7 +889,7 @@ function stepOtter(dt,m,st){
     if(O.tgt!==tg){O.tgt=tg;O.path=O.act===a&&Math.hypot(tg[0]-O.x,tg[1]-O.z)<.05?[]:route(O.x,O.z,tg)}
     if(O.path.length){var w=O.path[0],dx=w[0]-O.x,dz=w[1]-O.z,d=Math.hypot(dx,dz),sp=1.35*dt;O.walking=true;
       if(d<=sp){O.x=w[0];O.z=w[1];O.path.shift()}else{O.x+=dx/d*sp;O.z+=dz/d*sp;O.dir=Math.atan2(dx,dz)}}
-    else{O.walking=false;if(O.act!==a){O.act=a;O.since=0}}
+    else{O.walking=false;if(O.act!==a){O.act=a;O.since=0;if(AFLOAT[a]&&snd()){if(a==='row'){AU.tok(panAt(1));AU.splash(panAt(1),.25)}else AU.splash(panAt(1),1)}}}
   }
   O.since+=dt; return jump}
 
@@ -867,7 +904,7 @@ function mochiPose(dt,jump){
     J={hipY:.14,llx:-.6+s*.2,lrx:-.6-s*.2,alx:-1.15-bite*.3,arx:-1.15-bite*.3,alz:-.28,arz:.28,lean:.1-bite*.2,tl:1.55,t2:.05,hx:-.05};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);VA.set(HM.x+1.75,HM.y+1.25+bite*.2,HM.z+.8);stick(PR.rod,HM,VA,.016);
       VB.set(VA.x+.45+Math.sin(t*.8)*.05,.03+Math.sin(t*1.9)*.012-bite*.07,VA.z+.3);stick(PR.line,VA,VB,.004);show(PR.bob,VB.x,VB.y,VB.z);
-      if(bite&&!O.bite)ripple(VB.x,VB.z);O.bite=bite}}
+      if(bite&&!O.bite){ripple(VB.x,VB.z);if(snd()){AU.plip(panAt(VB.x),.12);AU.splash(panAt(VB.x),.22)}}O.bite=bite}}
   else if(a==='tea'||a==='tea2'||a==='rainwatch'||a==='teaf'){u=still?0:ss(.7,1,Math.sin(t*.5));yaw=-1.07;
     J={hipY:.54,llx:-1.2,lrx:-1.2,alx:lerp(-.95,-2,u),alz:lerp(-.3,-.75,u),arx:-.45,arz:.1,hx:-.22*u-(a==='rainwatch'?.12:0),hy:a==='rainwatch'?.5:0,tl:1.35};
     after=function(){show(PR.cup,MO.hl.x,MO.hl.y-.02,MO.hl.z);if(u<.3)steam(0,MO.hl.x,MO.hl.y+.1,MO.hl.z);steam(3,-2.3,1.92,.82)}}
@@ -884,7 +921,7 @@ function mochiPose(dt,jump){
     J={llx:Math.sin(t*2.2)*.3,lrx:-Math.sin(t*2.2)*.3,lean:.2,alx:-.95+s*.15,arx:-.7+s*.15,alz:-.35,arz:.35};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);VB.set(x+q*(.82+s*.14),DECK+.1,z+.28);VA.copy(HM).sub(VB).normalize();PR.broom.visible=true;PR.broom.position.copy(VB);PR.broom.quaternion.setFromUnitVectors(UP,VA)}}
   else if(a==='mend'){u=still?0:Math.abs(Math.sin(t*3.4));yaw=-1.17;J={hipY:.33,lean:.3,alx:-1-u,alz:-.1,arx:-1,arz:.2,hx:.2,llx:-.2,lrx:.15};
-    after=function(){show(PR.hammer,MO.hl.x,MO.hl.y,MO.hl.z).rotation.set(0,0,1.25-u);if(u<.14&&!still){show(PR.spark,MO.hl.x-.3,MO.hl.y+.06,MO.hl.z).material.opacity=.9*(1-u/.14)/ENV.e}}}
+    after=function(){show(PR.hammer,MO.hl.x,MO.hl.y,MO.hl.z).rotation.set(0,0,1.25-u);if(u<.14&&!still){show(PR.spark,MO.hl.x-.3,MO.hl.y+.06,MO.hl.z).material.opacity=.9*(1-u/.14)/ENV.e;if(!O.hit&&snd())AU.tok(panAt(MO.hl.x))}O.hit=u<.14}}
   else if(a==='lanterns'||a==='lightsout'){L=LAN[lanIdx(a,O.m,O.set)];yaw=Math.atan2(L[0]-x,L[2]-z);J={alx:-2.75,alz:.12,arx:-.3,lean:-.06,hx:-.35};
     after=function(){VA.set(L[0],L[1]-.26,L[2]).sub(MO.hl).multiplyScalar(.96).add(MO.hl);stick(PR.pole,MO.hl,VA,.014);if(a==='lanterns'){var f=.36+(still?0:Math.sin(t*11)*.06);show(PR.flame,VA.x,VA.y,VA.z).scale.set(f,f,1)}}}
   else if(a==='read'){yaw=1.02;J={hipY:.15,lean:-.55,llx:-1.45,lrx:-1.3,alx:-1.5,arx:-1.5,alz:-.42,arz:.42,hx:.5,tl:1.5,ts:.5,t2:.05};
@@ -901,16 +938,17 @@ function mochiPose(dt,jump){
     boatT.position.set(x,.24+(still?0:Math.sin(t*1.3)*.02),z);boatT.rotation.set(0,Math.atan2(-vz,vx),s*.02);yaw=Math.atan2(-vx,-vz);MO.turned=false;
     J={hipY:.25,llx:-1.4,lrx:-1.4,alx:-1.25+.35*s,arx:-1.25+.35*s,alz:.25,arz:-.25,lean:-.1+.16*s,tl:1.5};
     q=.3+.16*Math.cos(t*2);oars[0].rotation.set(q,s*.45,0);oars[1].rotation.set(-q,Math.PI-s*.45,0);
+    var dip=Math.cos(t*2)>.2;if(dip&&!O.dip&&snd())AU.splash(panAt(x),.3);O.dip=dip;
     O.ripT-=dt;if(O.ripT<=0){O.ripT=.9;ripple(x-vx*.12,z-vz*.12)}}
   else if(a==='swim'){u=t*.15;var sx2=1.5+6.2*Math.sin(u),sz2=6.3+.9*Math.sin(2.3*u),cyc=still?0:t%14,dv=cyc>10&&cyc<12.4;q=Math.cos(u)>=0?1:-1;mode=2;hx=q;hz=.33*Math.cos(2.3*u);pitch=.3;x=sx2-q*.8;z=sz2;y=-.36;k=1;
     if(dv){var w2=(cyc-10)/2.4;y-=1.05*Math.sin(w2*Math.PI);pitch-=.9*Math.sin(w2*Math.PI*2)}
-    if(dv!==O.dive){O.dive=dv;ripple(sx2,sz2);ripple(sx2,sz2,.25)}
+    if(dv!==O.dive){O.dive=dv;ripple(sx2,sz2);ripple(sx2,sz2,.25);if(snd())AU.splash(panAt(sx2),dv?.8:.6)}
     J={hx:-1.15,alx:-2.7+Math.sin(t*5)*.45,arx:-2.7-Math.sin(t*5)*.45,alz:.3,arz:-.3,llx:Math.sin(t*6)*.4,lrx:-Math.sin(t*6)*.4,tl:.12,t2:.05,ts:Math.sin(t*5)*.35};
-    O.ripT-=dt;if(O.ripT<=0&&!dv){O.ripT=.55;ripple(sx2,sz2)}}
+    O.ripT-=dt;if(O.ripT<=0&&!dv){O.ripT=.55;ripple(sx2,sz2);if(snd())AU.splash(panAt(sx2),.2)}}
   else if(a==='float'){mode=1;hx=-.94;hz=.34+(still?0:.12*Math.sin(t*.13));x=3.4+(still?0:1.2*Math.sin(t*.07));z=6.3;y=.1+(still?0:.025*Math.sin(t*.9));k=1;
     J={eye:.3,alx:-.9,arx:-.9,alz:-.62,arz:.62,llx:-.25+Math.sin(t*.8)*.1,lrx:-.25-Math.sin(t*.8)*.1,tl:.3,ts:Math.sin(t*1.1)*.3,hx:.25};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);show(PR.cup,HM.x,HM.y,HM.z);steam(0,HM.x,HM.y+.12,HM.z)};
-    O.ripT-=dt;if(O.ripT<=0){O.ripT=2.4;ripple(x-.6,z+.2)}}
+    O.ripT-=dt;if(O.ripT<=0){O.ripT=2.4;ripple(x-.6,z+.2);if(snd())AU.plip(panAt(x),.08)}}
   if(O.walking||!(AFLOAT[a]||HAMMOCK[a]))pitch=0;
   drive(MO,x,y,z,yaw,J,k,O.walking?0:mode,hx,hz,pitch); if(after&&!O.walking)after();
   /* grass leans away from his feet when he is in the garden */
@@ -987,7 +1025,7 @@ function applyEnv(dt,ms){
   WS.cov+=(W.cov-WS.cov)*k;WS.rain+=(W.rain-WS.rain)*k;WS.fog+=(W.fog-WS.fog)*k;WS.wind+=(W.wind-WS.wind)*k;WS.snow=W.snow;WS.th=W.th;
   var cov=WS.cov, covH=ss(.45,1,cov), rain=Math.min(1,WS.rain), fog=Math.min(1,WS.fog), day=ENV.dayF, night=ENV.nightF, lowS=ss(22,2,ENV.sa), dusk=ENV.dusk*(1-.7*covH)*(1-fog);
   /* lightning in a thunderstorm */
-  if(WS.th>.5&&!still){flashT-=dt;if(flashT<=0){flashT=5+Math.random()*14;flash=1}}
+  if(WS.th>.5&&!still){flashT-=dt;if(flashT<=0){flashT=5+Math.random()*14;flash=1;if(snd())AU.thunder(.3+Math.random()*1.5)}}
   flash=flash>.003?flash*Math.exp(-dt*6):0;
   /* exposure: 1 at night, about 3 on a clear day, lower under heavy cloud or rain */
   var e0=1+2*day*(1-.3*covH-.18*rain);
@@ -1051,29 +1089,140 @@ function lamps(dt,m,set,jump){
   for(k=0;k<smoke.length;k++){var u=still?.2+k*.17:((T*.11+k/smoke.length)%1),s=.4+u*1.3;smoke[k].position.set(5.3+u*u*1.1*ENV.windK,5.5+u*2.6,-1.75+u*.3);smoke[k].scale.set(s,s,1);smoke[k].material.opacity=(1-u)*Math.min(1,u*5)*.26*smokeLvl/Math.sqrt(ENV.e)}
 }
 
+/* ---------- sound: every sound is made in the browser as it plays; nothing is downloaded ---------- */
+var AU=null, soundOn=false, SCALE=[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880];
+function makeAudio(ctx){
+  var sr=ctx.sampleRate, out=ctx.createGain(), comp=ctx.createDynamicsCompressor(), A={ctx:ctx,out:out}, i, c;
+  out.gain.value=0; out.connect(comp); comp.connect(ctx.destination);
+  var nb=ctx.createBuffer(1,Math.floor(sr*3),sr), nd=nb.getChannelData(0); for(i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  /* a soft room for the flute and the frogs: its echo is a burst of noise that dies away */
+  var il=Math.floor(sr*2.4), ir=ctx.createBuffer(2,il,sr); for(c=0;c<2;c++){var d=ir.getChannelData(c);for(i=0;i<il;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/il,3)}
+  var rev=ctx.createConvolver(), wet=ctx.createGain(); rev.buffer=ir; wet.gain.value=.5; rev.connect(wet); wet.connect(out);
+  function panTo(node,p,dest){if(ctx.createStereoPanner){var s=ctx.createStereoPanner();s.pan.value=Math.max(-1,Math.min(1,p||0));node.connect(s);s.connect(dest||out)}else node.connect(dest||out)}
+  function filt(type,f,q){var b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b}
+  function noise(t0,dur){var s=ctx.createBufferSource();s.buffer=nb;s.loop=true;s.start(t0||0,Math.random()*2);if(dur)s.stop(t0+dur);return s}
+  /* a bed is hiss shaped by filters, with a volume the hour and the weather turn up and down */
+  function bed(chain){var n=noise(),g=ctx.createGain();g.gain.value=0;for(var k=0;k<chain.length;k++){n.connect(chain[k]);n=chain[k]}n.connect(g);g.connect(out);return g.gain}
+  A.lap=bed([filt('bandpass',480,.8)]); A.trickle=bed([filt('bandpass',2300,2.2)]); A.rain=bed([filt('highpass',1100,.5),filt('lowpass',6500,.5)]); A.wind=bed([filt('lowpass',320,.4)]);
+  /* cicadas: a narrow band of hiss that beats very fast */
+  function buzz(freq,q,rate){var am=ctx.createGain(),o=ctx.createOscillator(),og=ctx.createGain();am.gain.value=.5;o.type='triangle';o.frequency.value=rate;og.gain.value=.5;o.connect(og);og.connect(am.gain);o.start();return [filt('bandpass',freq,q),am]}
+  A.cic=bed(buzz(5600,9,86)); A.cic2=bed(buzz(7300,12,104));
+  /* crickets: short trains of chirps, each cricket on its own pitch and side */
+  var crk=ctx.createGain(); crk.gain.value=0; crk.connect(out); A.crk=crk.gain;
+  function cricket(freq,rate,pulses,gap,vol,pan){var b=ctx.createBuffer(1,Math.floor(sr*2.4),sr),d=b.getChannelData(0);
+    for(var n=0;n<d.length;n++){var tt=n/sr,ct=tt%gap,on=ct<pulses/rate?1:0,ph=(ct*rate)%1;d[n]=Math.sin(6.2832*freq*tt)*on*Math.pow(Math.sin(Math.PI*ph),2)}
+    var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;g.gain.value=vol;s.connect(g);panTo(g,pan,crk);s.start()}
+  cricket(4300,32,9,.8,1,-.6); cricket(4750,28,7,.6,.7,.6); cricket(3900,36,12,1.2,.55,.1);
+  /* a frog: a buzzing low note pushed through a throat-sized filter. kind 0 is a two-part "rib-bit", kind 1 one long croak */
+  var frogs=ctx.createGain(), fw=ctx.createGain(); frogs.connect(out); fw.gain.value=.3; frogs.connect(fw); fw.connect(rev);
+  A.croak=function(t0,f0,pan,vol,kind){
+    var o=ctx.createOscillator(),f=filt('bandpass',f0*6.5,3.2),am=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain(),end;
+    o.type='sawtooth'; l.frequency.value=24+Math.random()*9; am.gain.value=.55; lg.gain.value=.45; l.connect(lg); lg.connect(am.gain); g.gain.setValueAtTime(0,t0);
+    if(kind){end=t0+.5;o.frequency.setValueAtTime(f0*.8,t0);o.frequency.linearRampToValueAtTime(f0*.92,end);g.gain.linearRampToValueAtTime(vol,t0+.04);g.gain.setValueAtTime(vol,t0+.34);g.gain.linearRampToValueAtTime(0,end)}
+    else{end=t0+.38;o.frequency.setValueAtTime(f0,t0);o.frequency.linearRampToValueAtTime(f0*1.1,t0+.11);o.frequency.setValueAtTime(f0*1.3,t0+.17);o.frequency.linearRampToValueAtTime(f0*1.55,end);
+      f.frequency.setValueAtTime(f0*6.5,t0);f.frequency.linearRampToValueAtTime(f0*10,end);
+      g.gain.linearRampToValueAtTime(vol,t0+.015);g.gain.setValueAtTime(vol,t0+.09);g.gain.linearRampToValueAtTime(0,t0+.13);g.gain.setValueAtTime(0,t0+.17);g.gain.linearRampToValueAtTime(vol*1.15,t0+.19);g.gain.setValueAtTime(vol*1.15,t0+.3);g.gain.linearRampToValueAtTime(0,end)}
+    o.connect(f);f.connect(am);am.connect(g);panTo(g,pan,frogs);o.start(t0);l.start(t0);o.stop(end+.05);l.stop(end+.05)};
+  /* a flute note: a pure tone with two faint overtones, a breath of air at the start, and a slow waver once it is held */
+  var fl=ctx.createGain(), flw=ctx.createGain(); fl.gain.value=0; fl.connect(out); flw.gain.value=.8; fl.connect(flw); flw.connect(rev); A.flute=fl.gain;
+  A.note=function(t0,fr,dur,vol){
+    var g=ctx.createGain(),lp=filt('lowpass',Math.min(5200,fr*4.2),.3),vib=ctx.createOscillator(),vg=ctx.createGain(),end=t0+dur,rel=.32,n=noise(t0,dur+rel+.05),bf=filt('bandpass',fr*2,1.2),bg=ctx.createGain();
+    vib.frequency.value=4.7; vg.gain.setValueAtTime(0,t0); vg.gain.setValueAtTime(0,t0+Math.min(.25,dur*.3)); vg.gain.linearRampToValueAtTime(8,t0+Math.min(.75,dur*.75)); vib.connect(vg); vib.start(t0); vib.stop(end+rel+.05);
+    [[1,1],[2,.2],[3,.07]].forEach(function(h){var o=ctx.createOscillator(),og=ctx.createGain();o.frequency.setValueAtTime(fr*h[0]*.985,t0);o.frequency.linearRampToValueAtTime(fr*h[0],t0+.07);og.gain.value=h[1];vg.connect(o.detune);o.connect(og);og.connect(g);o.start(t0);o.stop(end+rel+.05)});
+    bg.gain.setValueAtTime(0,t0); bg.gain.linearRampToValueAtTime(.5,t0+.03); bg.gain.exponentialRampToValueAtTime(.08,t0+.22); n.connect(bf); bf.connect(bg); bg.connect(g);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.09); g.gain.linearRampToValueAtTime(vol*.82,end); g.gain.linearRampToValueAtTime(0,end+rel); g.connect(lp); lp.connect(fl)};
+  /* water: a drop is a quick rising chirp; a splash is a wash of hiss that sinks in pitch, with a few drops after it */
+  A.plip=function(pan,vol,delay){var t0=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain(),f0=420+Math.random()*260;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f0*2.4,t0+.07);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+.13);o.connect(g);panTo(g,pan);o.start(t0);o.stop(t0+.16)};
+  A.splash=function(pan,size){var t0=ctx.currentTime,n=noise(t0,1.1),f=filt('bandpass',2200,.7),g=ctx.createGain(),n2=noise(t0,.3),h=filt('highpass',3800,.5),g2=ctx.createGain(),mix=ctx.createGain();
+    f.frequency.setValueAtTime(2200,t0);f.frequency.exponentialRampToValueAtTime(420,t0+.5);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1.1*size,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+.25+.6*size);
+    g2.gain.setValueAtTime(.35*size,t0);g2.gain.exponentialRampToValueAtTime(.0001,t0+.2);
+    n.connect(f);f.connect(g);g.connect(mix);n2.connect(h);h.connect(g2);g2.connect(mix);panTo(mix,pan);
+    for(var k=0;k<2+Math.round(size*3);k++)A.plip((pan||0)+(Math.random()-.5)*.3,.07*size,.12+Math.random()*.55)};
+  /* a hammer on wood, and thunder */
+  A.tok=function(pan){var t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),n=noise(t0,.06),f=filt('bandpass',1300,1.5),g2=ctx.createGain(),mix=ctx.createGain();o.frequency.setValueAtTime(240,t0);o.frequency.exponentialRampToValueAtTime(150,t0+.08);
+    g.gain.setValueAtTime(.55,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);g2.gain.setValueAtTime(.8,t0);g2.gain.exponentialRampToValueAtTime(.0001,t0+.04);o.connect(g);g.connect(mix);n.connect(f);f.connect(g2);g2.connect(mix);panTo(mix,pan);o.start(t0);o.stop(t0+.13)};
+  A.thunder=function(delay){var t0=ctx.currentTime+delay,n=noise(t0,3.3),f=filt('lowpass',140,.5),g=ctx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(2.2,t0+.09);g.gain.exponentialRampToValueAtTime(.7,t0+.7);g.gain.exponentialRampToValueAtTime(.0001,t0+3.1);n.connect(f);f.connect(g);g.connect(out)};
+  return A}
+function audioStart(){
+  if(AU)return true;
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;AU=makeAudio(new AC());AU.acc=1;AU.frogAt=0;AU.fluteAt=0;AU.idx=4}catch(e){AU=null;return false}
+  return true}
+function snd(){return AU&&soundOn?AU:null}
+function panAt(x){return clamp((x-CAMX)/13,-.9,.9)}
+function setSound(on){
+  var b=$('sound'),ok=!on||audioStart(); soundOn=on&&ok;
+  b.setAttribute('aria-pressed',soundOn?'true':'false'); b.setAttribute('aria-label',soundOn?'Turn sound off':'Turn sound on'); b.title=ok?(soundOn?'Sound is on':'Sound is off'):'This browser cannot play the sounds';
+  if(!AU)return;
+  var c=AU.ctx,t=c.currentTime; AU.out.gain.cancelScheduledValues(t);
+  if(soundOn){if(c.state==='suspended'&&c.resume)c.resume();AU.acc=1;AU.frogAt=t+2;AU.fluteAt=t+1.5;AU.out.gain.setTargetAtTime(.9,t,.4)}
+  else{AU.out.gain.setTargetAtTime(0,t,.1);setTimeout(function(){if(!soundOn&&AU&&AU.ctx.suspend)AU.ctx.suspend()},900)}
+}
+/* a few times a second: set how loud each bed is for this hour and weather, and decide whether a frog calls or the flute plays */
+function soundTick(dt){
+  var A=snd(); if(!A)return; A.acc+=dt; if(A.acc<.15)return; A.acc=0;
+  var t=A.ctx.currentTime,rain=Math.min(1,WS.rain),storm=WS.th>.5?1:0,night=ss(3,-6,ENV.sa)*(1-.85*rain),day=ss(-3,5,ENV.sa),w=Math.sin(t*.8)*Math.sin(t*.23+1),k,
+      set=function(p,v){p.setTargetAtTime(v,t,.3)};
+  set(A.lap,.1+.045*w+.02*ENV.windK); set(A.trickle,.012+.017*Math.max(0,Math.sin(t*1.7)*Math.sin(t*.41))); set(A.wind,.065+.12*Math.max(0,ENV.windK-.6)+.16*storm);
+  set(A.rain,.125*rain); set(A.cic,.12*night*(.55+.45*Math.sin(t*.19))); set(A.cic2,.085*night*(.5+.5*Math.sin(t*.13+2))); set(A.crk,.05*night);
+  set(A.flute,day*(1-.6*rain)*(1-storm));
+  /* frogs call after dark, and more of them when it is wet */
+  var fl=ss(4,-5,ENV.sa)*(1-storm);
+  if(fl>.05&&t>=A.frogAt){var F=[[118,-.7,1],[150,.45,.85],[176,.8,.72],[96,-.2,1]],v=Math.floor(Math.random()*4),n=1+Math.floor(Math.random()*3),kind=v===3?1:0;
+    for(k=0;k<n;k++)A.croak(t+.05+k*(kind?.75:.52),F[v][0]*(1+(Math.random()-.5)*.04),F[v][1],.42*F[v][2]*fl,kind);
+    if(Math.random()<.45){var v2=Math.floor(Math.random()*3);A.croak(t+.3+n*.55,F[v2][0],F[v2][1],.34*F[v2][2]*fl,0)}
+    A.frogAt=t+(1.6+Math.random()*5)/(.5+.5*fl)/(1+rain)}
+  /* by day the flute plays a short phrase on a five-note scale, comes to rest on the home note or the fifth, then leaves room */
+  if(day>.3&&!storm&&t>=A.fluteAt){var at=t+.1,n2=3+Math.floor(Math.random()*4),D=[.48,.48,.72,.96,1.44],REST=[0,3,5,8];
+    for(k=0;k<n2;k++){var last=k===n2-1,du=last?2.2+Math.random()*.8:D[Math.floor(Math.random()*D.length)];
+      A.idx=clamp(A.idx+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)],0,SCALE.length-1);
+      if(last)A.idx=REST.reduce(function(a,b){return Math.abs(b-A.idx)<Math.abs(a-A.idx)?b:a});
+      A.note(at,SCALE[A.idx],du*.96,.09+Math.random()*.02);at+=du}
+    A.fluteAt=at+4+Math.random()*7}
+}
+document.addEventListener('visibilitychange',function(){if(!AU||!soundOn)return;if(document.hidden){if(AU.ctx.suspend)AU.ctx.suspend()}else if(AU.ctx.resume)AU.ctx.resume()});
+
+
 /* ---------- the card: what Mochi is doing, the Los Angeles clock and the weather as last reported ---------- */
 function setText(id,s){var el=$(id);if(el&&el.textContent!==s)el.textContent=s}
+var dragging=false;
 function caption(){
-  var ms=nowMs(),t=laTime(ms),w='',say='Mochi '+(SAYS[O.goal]||'keeps this pond')+'.';
-  setText('now',say);setText('clock','Los Angeles'+(t?' \u00b7 '+t:'')+(peek>=0?' (peeking)':''));
+  var ms=nowMs(),t=laTime(ms),w='',say='Mochi '+(SAYS[O.goal]||'keeps this pond')+'.',h=$('hour');
+  setText('now',say);setText('clock','Los Angeles'+(t?' \u00b7 '+t:'')+(peek>=0?' (peeking)':''));setText('peekT',t||'Now');
+  /* while nobody is holding the slider, its thumb keeps the real time */
+  if(peek<0&&!dragging){var hv=String(Math.round(laMin(ms)/5)*5%1440);if(h.value!==hv)h.value=hv}
+  h.setAttribute('aria-valuetext',(t||'')+(peek>=0?', peeking':', now'));
   if(WX.ok){w=WX.phrase+(WX.temp!=null?(WX.phrase?', ':'')+Math.round(WX.temp)+'\u00b0F':'');if(Date.now()-WX.at>18e5)w+=' \u00b7 as of '+laTime(WX.at)}
   if(WX.ok&&WX.src)w+=' ('+WX.src+')';
   setText('wx',w);setText('moon',moonName()+(ENV.frac>=.03&&ENV.frac<=.97?', '+Math.round(ENV.frac*100)+'% lit':''));cv.setAttribute('aria-label','A boathouse on a pond at '+(t||'this hour')+' in Los Angeles'+(w?', '+w:'')+'. '+say);
 }
-$('peekBtn').addEventListener('click',function(){
-  var on=peek<0;peek=on?Math.round(laMin(Date.now())/5)*5%1440:-1;$('hour').value=on?peek:720;$('peekBox').classList.toggle('hide',!on);
-  dayShift=0;setText('dayLbl','Showing today\u2019s routine.');
-  this.textContent=on?'Back to now':'Peek at another hour';this.setAttribute('aria-expanded',on?'true':'false');caption();if(on)$('hour').focus()});
-$('hour').addEventListener('input',function(){peek=+this.value;caption()});
-$('dayBtn').addEventListener('click',function(){dayShift=(dayShift+1)%7;O.lastM=-99;setText('dayLbl',dayShift?'Showing the routine for '+dayShift+' day'+(dayShift>1?'s':'')+' from now.':'Showing today\u2019s routine.')});
+/* the card folds down to one line and remembers how it was left */
+function setFold(min,keep){var c=$('card'),b=$('fold');c.classList.toggle('min',min);b.setAttribute('aria-expanded',min?'false':'true');b.setAttribute('aria-label',min?'Show the details':'Minimize this panel');b.title=min?'Show details':'Minimize';
+  if(keep)try{localStorage.setItem('pond-keeper-card',min?'min':'open')}catch(e){}}
+$('fold').addEventListener('click',function(){setFold(!$('card').classList.contains('min'),true)});
+try{if(localStorage.getItem('pond-keeper-card')==='min')setFold(true)}catch(e){}
+/* the slider: moving it shows another hour of today; "Back to now" lets go */
+function setPeek(v){
+  var on=v>=0,was=peek>=0; peek=v; $('peekRow').classList.toggle('hide',!on);
+  if(!on&&was){dayShift=0;O.lastM=-99;setText('dayLbl','Today\u2019s routine')}
+  caption()}
+$('hour').addEventListener('input',function(){setPeek(+this.value)});
+$('hour').addEventListener('pointerdown',function(){dragging=true});
+addEventListener('pointerup',function(){dragging=false}); addEventListener('pointercancel',function(){dragging=false});
+$('nowBtn').addEventListener('click',function(){setPeek(-1);$('hour').focus()});
+$('dayBtn').addEventListener('click',function(){dayShift=(dayShift+1)%7;O.lastM=-99;setText('dayLbl',dayShift?'Routine '+dayShift+' day'+(dayShift>1?'s':'')+' from now':'Today\u2019s routine')});
+$('sound').addEventListener('click',function(){setSound(!soundOn)});
 
-/* ---------- live weather for Los Angeles, read through the viewer's AccuWeather connector ---------- */
+/* ---------- live weather for Los Angeles ---------- */
 /* cloud cover by AccuWeather icon number, used only when the reading carries no cloud percentage */
 var ICOV={1:.02,2:.15,3:.4,4:.55,5:.2,6:.75,7:.92,8:1,11:.9,12:.9,13:.85,14:.55,15:.95,16:.9,17:.6,18:1,19:.9,20:.85,21:.55,22:1,23:.85,24:.5,25:.9,26:.9,29:.9,30:.05,31:.1,32:.2,33:.02,34:.15,35:.4,36:.55,37:.25,38:.75,39:.55,40:.85,41:.6,42:.9,43:.85,44:.9};
 function num(s){var m=/-?\d+(\.\d+)?/.exec(String(s==null?'':s));return m?parseFloat(m[0]):NaN}
 function has(list,v){return list.indexOf(v)>=0}
-function wxNote(s,btn){var n=$('note');n.textContent=s||'';n.classList.toggle('hide',!s);$('allow').classList.toggle('hide',!btn)}
+/* a note that asks for a click opens the card, so the button can be reached */
+function wxNote(s,btn){var n=$('note');n.textContent=s||'';n.classList.toggle('hide',!s);$('allow').classList.toggle('hide',!btn);if(btn)setFold(false)}
 function findCC(p,depth){if(!p||typeof p!=='object'||depth>3)return null;if(p.currentConditions&&typeof p.currentConditions==='object')return p.currentConditions;for(var k in p){var r=findCC(p[k],depth+1);if(r)return r}return null}
+/* inside Claude: the viewer's AccuWeather connector */
 function readWx(p,at){
   if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}
   var c=findCC(p,0);
@@ -1092,11 +1241,12 @@ function readWx(p,at){
   WX={ok:true,phrase:ph,temp:isFinite(temp)?temp:null,cov:cov,rain:rain,snow:snow,fog:fog,wind:Math.min(60,wind),th:th,at:at||Date.now()};
   wxNote(''); caption();
 }
-/* outside Claude there is no connector, so the page asks NOAA's downtown Los Angeles station itself */
+/* on the open web: one observation from NOAA's downtown Los Angeles station. Returns false if it holds nothing usable */
 function readNoaa(p){
-  if(!p||typeof p!=='object'){wxNote(WX.ok?'':'NOAA answered without a reading. The sky is shown clear for now.');return}
+  if(!p||typeof p!=='object')return false;
   var ph=String(p.textDescription||'').slice(0,48),lo=ph.toLowerCase(),val=function(q){return q&&typeof q.value==='number'?q.value:NaN},unit=function(q){return String(q&&q.unitCode||'')};
   var temp=val(p.temperature); if(isFinite(temp)&&!/degF/.test(unit(p.temperature)))temp=temp*9/5+32;
+  if(!ph&&!isFinite(temp))return false;
   var wind=val(p.windSpeed); if(isFinite(wind))wind=/m_s/.test(unit(p.windSpeed))?wind*2.237:wind*.621; else wind=5;
   var gust=val(p.windGust); if(isFinite(gust)){gust=/m_s/.test(unit(p.windGust))?gust*2.237:gust*.621;if(gust>wind)wind=wind*.6+gust*.4}
   var AMT={SKC:0,CLR:0,FEW:.15,SCT:.4,BKN:.75,OVC:1,VV:1},cov=-1,ls=p.cloudLayers||[],rain=0,snow=0,th=0,fog=0;
@@ -1107,10 +1257,26 @@ function readNoaa(p){
   if(/fog/.test(lo))fog=.8; else if(/mist|haz|smoke/.test(lo))fog=.3;
   var vis=val(p.visibility); if(isFinite(vis))fog=Math.max(fog,vis<1600?.9:vis<4800?.45:vis<9600?.15:0);
   if(rain>0)cov=Math.max(cov,.75); if(fog>.5)cov=Math.max(cov,.5);
-  if(!ph&&!isFinite(temp)){wxNote(WX.ok?'':'NOAA has no current reading. The sky is shown clear for now.');return}
   var at=Date.parse(p.timestamp||'');
   WX={ok:true,src:'NOAA',phrase:ph,temp:isFinite(temp)?temp:null,cov:cov,rain:rain,snow:snow,fog:fog,wind:Math.min(60,wind),th:th,at:isFinite(at)?at:Date.now()};
-  wxNote(''); caption();
+  return true;
+}
+/* and if NOAA has nothing: Open-Meteo's current conditions for the same spot, which arrive as a numbered weather type */
+function readMeteo(c){
+  if(!c||typeof c!=='object'||typeof c.temperature_2m!=='number')return false;
+  var k=+c.weather_code,day=c.is_day!==0,cov=typeof c.cloud_cover==='number'?c.cloud_cover/100:NaN,rain=0,snow=0,th=0,fog=0,ph='';
+  if(k===0)ph=day?'Sunny':'Clear'; else if(k===1)ph=day?'Mostly sunny':'Mostly clear'; else if(k===2)ph='Partly cloudy'; else if(k===3)ph='Overcast';
+  else if(k===45||k===48){ph='Fog';fog=.85}
+  else if(k>=51&&k<=57){ph='Drizzle';rain=.3}
+  else if(k===61||k===80){ph='Light rain';rain=.45} else if(k===63||k===81){ph='Rain';rain=.6} else if(k===65||k===82){ph='Heavy rain';rain=1} else if(k===66||k===67){ph='Freezing rain';rain=.55}
+  else if((k>=71&&k<=77)||k===85||k===86){ph='Snow';snow=1;rain=.5}
+  else if(k>=95&&k<=99){ph='Thunderstorm';th=1;rain=.85}
+  if(!(cov>=0&&cov<=1))cov=k===0?.03:k===1?.15:k===2?.45:.9;
+  if(rain>0)cov=Math.max(cov,.75); if(fog>.5)cov=Math.max(cov,.5);
+  var wind=typeof c.wind_speed_10m==='number'?c.wind_speed_10m:5,gust=c.wind_gusts_10m; if(typeof gust==='number'&&gust>wind)wind=wind*.6+gust*.4;
+  var at=Date.parse(String(c.time||'')+'Z');
+  WX={ok:true,src:'Open-Meteo',phrase:ph,temp:c.temperature_2m,cov:cov,rain:rain,snow:snow,fog:fog,wind:Math.min(60,wind),th:th,at:isFinite(at)?at:Date.now()};
+  return true;
 }
 (function(){
   /* the connector's name exactly as it is listed in claude.ai, registered mark included */
@@ -1139,19 +1305,38 @@ function readNoaa(p){
     mcp=m; $('allow').addEventListener('click',function(){wxNote('Asking for the weather\u2026');once();this.blur()});
     try{m.watchTool(SRV,TOOL,IN,function(ev){if(ev&&ev.type==='data')got(ev.result);else if(ev&&ev.type==='error')bad(ev.error)},{refetchInterval:6e5,cache:{staleTime:3e5,gcTime:36e5}})}catch(e){once()}
   }
-  var asked=false;
-  function noaa(){
+  /* outside Claude there is no connector, so the page reads public weather services itself. Each is asked plainly, with no special headers, and given twelve seconds */
+  function getJson(url){
+    var ac=typeof AbortController==='function'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},12000):0;
+    return fetch(url,ac?{signal:ac.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error('answered with error '+r.status);return r.json()},
+      function(e){clearTimeout(tm);throw new Error(e&&e.name==='AbortError'?'took too long':'could not be reached')})}
+  /* NOAA's newest record is often unfinished, with no temperature yet: take the newest that has one, and borrow the sky wording from a neighbour if its own is blank */
+  function noaa(){return getJson('https://api.weather.gov/stations/KCQT/observations?limit=8').then(function(j){
+    var f=(j&&j.features)||[],best=null,i,p;
+    for(i=0;i<f.length&&!best;i++){p=f[i]&&f[i].properties;if(p&&p.temperature&&typeof p.temperature.value==='number')best=p}
+    if(!best)throw new Error('has no current reading');
+    if(!best.textDescription)for(i=0;i<f.length;i++){p=f[i]&&f[i].properties;if(p&&p.textDescription){best=Object.assign({},best,{textDescription:p.textDescription,cloudLayers:best.cloudLayers&&best.cloudLayers.length?best.cloudLayers:p.cloudLayers});break}}
+    var at=Date.parse(best.timestamp||''); if(isFinite(at)&&Date.now()-at>108e5)throw new Error('has no reading from the last three hours');
+    if(!readNoaa(best))throw new Error('has no current reading')})}
+  function meteo(){return getJson('https://api.open-meteo.com/v1/forecast?latitude=34.0522&longitude=-118.2437&current=temperature_2m,is_day,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph')
+    .then(function(j){if(!readMeteo(j&&j.current))throw new Error('has no current reading')})}
+  var fails=0,timer=0;
+  function again(ms){clearTimeout(timer);timer=setTimeout(function(){if(!mcp)web()},ms)}
+  function web(){
     if(typeof fetch!=='function'){wxNote('Live weather isn\u2019t available in this browser, so the sky is shown clear.');return}
-    fetch('https://api.weather.gov/stations/KCQT/observations/latest',{headers:{Accept:'application/geo+json'}}).then(function(r){if(!r.ok)throw new Error('status '+r.status);return r.json()})
-      .then(function(j){if(!mcp)readNoaa(j&&j.properties)},function(){if(!mcp)wxNote('The weather service didn\u2019t answer.'+(WX.ok?' Showing the last reading.':' The sky is shown clear for now.'))});
+    var why=[];
+    noaa().catch(function(e){why.push('NOAA '+e.message);return meteo()}).then(function(){fails=0;if(!mcp){wxNote('');caption()}again(6e5)},
+      function(e){why.push('Open-Meteo '+e.message);if(!mcp){wxNote('Live weather didn\u2019t load: '+why.join(', and ')+'.'+(WX.ok?' Showing the last reading.':' The sky is shown clear for now.'));caption()}again(fails++<3?9e4:6e5)});
   }
   /* inside Claude the connector is there at once; if it has not shown up after a moment, this is a page on the open web */
+  var asked=false;
   function seek(){
     if(window.claude&&typeof window.claude.use==='function'){try{window.claude.use('mcp').then(begin,function(){begin(null)})}catch(e){begin(null)}}
-    else{if(tries===6&&!asked){asked=true;noaa();setInterval(function(){if(!mcp)noaa()},6e5)}if(tries++<40)setTimeout(seek,250)}
+    else{if(tries===6&&!asked){asked=true;web()}if(tries++<40)setTimeout(seek,250)}
   }
   seek();
 })();
+
 
 /* ---------- loop ---------- */
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(DPR);composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -1164,7 +1349,7 @@ function frame(now){
   var ms=nowMs(),m=laMin(ms),day0=ms-m*6e4,st=sunTimes(day0);st.plan=planFor(day0);
   applyEnv(dt,ms); if(!still){windT+=dt*(.7+.3*ENV.windK);uT.value=windT}
   var jump=stepOtter(dt,m,st); lamps(dt,m,st.set,jump); mochiPose(dt,jump); company(dt,jump);
-  capT-=dt;if(capT<=0){capT=2;caption()}
+  capT-=dt;if(capT<=0){capT=2;caption()} soundTick(dt);
   /* the window stays put on a wide screen and follows Mochi on a narrow one */
   var R=Math.max(0,13.8-VIEW.hw),tx=clamp(MO.g.position.x*.96,-R,R),sw=still?0:Math.sin(T*.07)*.22;
   CAMX=camInit&&!jump?CAMX+(tx-CAMX)*(1-Math.exp(-dt*1.1)):tx; camInit=true;
@@ -1172,7 +1357,7 @@ function frame(now){
   if(water)water.material.uniforms.uT.value=T;
   /* ripples: koi surfacing, and raindrops when it rains */
   ripT-=dt*(1+WS.rain*10); if(ripT<=0&&water&&!still){ripT=.9+Math.random()*1.4;
-    if(WS.rain<.1&&Math.random()<.6){var kk=koiData[Math.floor(Math.random()*koiData.length)];ripple(3+Math.cos(kk.a)*kk.r*1.5,6.2+Math.sin(kk.a)*kk.r*.5)}else ripple(CAMX-11+Math.random()*24,2.6+Math.random()*8)}
+    if(WS.rain<.1&&Math.random()<.6){var kk=koiData[Math.floor(Math.random()*koiData.length)],kx=3+Math.cos(kk.a)*kk.r*1.5;ripple(kx,6.2+Math.sin(kk.a)*kk.r*.5);if(snd())AU.plip(panAt(kx),.1)}else ripple(CAMX-11+Math.random()*24,2.6+Math.random()*8)}
   sky.material.uniforms.uT.value=still?20:T+20;
   for(var mi=0;mi<mist.length;mi++){var mo=mist[mi],mu=mo.userData;mo.position.x=mu.x+Math.sin(T*mu.v+mu.p)*3.5;mo.position.z=mu.z+Math.cos(T*mu.v*.8+mu.p)*2;mo.material.opacity=mu.o*ENV.mist}
   /* a shooting star now and then */
