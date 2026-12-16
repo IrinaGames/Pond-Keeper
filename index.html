@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Pond Keeper</title>
-<meta name="claude:search" content="A living 3D scene of an otter named Mochi who keeps a small boathouse on a pond. His day follows real Los Angeles time and weather: fishing at dawn, tea, gardening, rowing, naps, friends over, lighting the lanterns at dusk and stargazing, under the real sun, moon phase, clouds and rain. Watch it like a window, drag a slider to see another hour, and switch on sound: water, frogs and night insects, a soft flute by day. Lantern glow, mist, petals and fireflies; also called an ambient scene, cozy companion, living wallpaper or weather clock.">
+<meta name="claude:search" content="A living 3D scene of an otter named Mochi who keeps a small boathouse on a pond. His day follows real Los Angeles time, weather and seasons: fishing at dawn, tea, rowing, naps, friends over, lanterns at dusk, under the real sun, moon, rain and wind, with meteor showers on their real nights and a few holidays. Watch it like a window, tap Mochi and he waves, drag a slider to see another hour or season, and switch on sound: water, rain, thunder, frogs, a soft flute. Lantern glow, mist, petals and fireflies; also called an ambient scene, cozy companion, living wallpaper or weather clock.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -38,8 +38,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #card h1{font:italic 400 26px/1.15 var(--display);margin:2px 0 0;letter-spacing:-.01em;text-wrap:balance}
 #now{margin:0;font-size:15.5px;padding-right:5px}
 #more{display:flex;flex-direction:column;gap:6px;padding-right:5px}
-#meta{margin:0;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:2px 10px;font-variant-numeric:tabular-nums}
+#meta,#sky{margin:0;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:2px 10px;font-variant-numeric:tabular-nums}
 #note{margin:0;font-size:12px;line-height:1.35;color:var(--dim)}
+#adv{color:var(--lamp)}
+#sky span:empty{display:none}
 #allow{align-self:flex-start;margin-top:2px}
 #credit{margin:2px 0 0;font-size:11px;line-height:1.35;color:var(--dim);opacity:.85}
 #credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -54,7 +56,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #bar{display:flex;align-items:center;gap:10px;border-radius:999px;padding:5px 16px 5px 5px;max-width:100%}
 #peekT{flex:none;min-width:64px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
 #hour{width:clamp(130px,19vw,250px);min-width:0;margin:0;accent-color:var(--lamp)}
-#peekRow{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;border-radius:999px;padding:5px 5px 5px 14px;font-size:12.5px;color:var(--dim)}
+#peekRow{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;border-radius:20px;padding:6px 6px 6px 14px;font-size:12.5px;color:var(--dim);max-width:min(100%,440px)}
 #sound .off{display:none}
 #sound[aria-pressed="false"] .on{display:none}
 #sound[aria-pressed="false"] .off{display:inline}
@@ -77,13 +79,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
   <p id="now" role="status">Mochi the otter keeps this pond.</p>
   <div id="more">
     <p id="meta"><span id="clock">Los Angeles</span><span id="wx"></span><span id="moon"></span></p>
+    <p id="sky"><span id="seas"></span><span id="adv"></span><span id="evt"></span></p>
     <p id="note">Checking the weather&hellip;</p>
     <button id="allow" class="pill hide" type="button">Allow live weather</button>
-    <p id="credit">Night chorus and splashes made with <a id="xi" href="https://elevenlabs.io">elevenlabs.io</a></p>
+    <p id="credit">Tap Mochi and he waves hello. Night chorus and splashes made with <a id="xi" href="https://elevenlabs.io">elevenlabs.io</a></p>
   </div>
 </section>
 <div id="dock">
-  <div id="peekRow" class="glass hide"><span id="dayLbl">Today&rsquo;s routine</span><button id="dayBtn" class="pill" type="button">Another day</button><button id="nowBtn" class="pill" type="button">Back to now</button></div>
+  <div id="peekRow" class="glass hide"><span id="dayLbl">Today&rsquo;s routine</span><button id="dayBtn" class="pill" type="button">Another day</button><button id="seaBtn" class="pill" type="button">Another season</button><button id="tryBtn" class="pill" type="button">Try weather</button><button id="holBtn" class="pill" type="button">Try a holiday</button><button id="nowBtn" class="pill" type="button">Back to now</button></div>
   <div id="bar" class="glass" role="group" aria-label="Sound, and the hour being shown">
     <button id="sound" class="icon" type="button" aria-pressed="false" aria-label="Turn sound on" title="Sound is off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><g class="on"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></g><g class="off"><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></g></svg></button>
     <label id="peekT" for="hour">Now</label>
@@ -166,8 +169,8 @@ function seg(a,b,r0,r1,c,sides){var d=V1.copy(b).sub(a),len=d.length();var g=new
 function vec(x,y,z){return new THREE.Vector3(x,y,z)}
 function inst(geo,m,n){var o=new THREE.InstancedMesh(geo,m,n);o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);o.count=0;o.frustumCulled=false;scene.add(o);return o}
 /* colours that follow the hour: each lit() result is kept as a moonlight colour, a daylight colour and its lantern glow, so it can be mixed again as the light changes */
-var relit=[], LIT=null, DAYF=0, GLOW=1;
-function mixLit(a,o){var c=a[o+9];return CC.setRGB(Math.min(c,a[o]+(a[o+3]-a[o])*DAYF+a[o+6]*GLOW),Math.min(c,a[o+1]+(a[o+4]-a[o+1])*DAYF+a[o+7]*GLOW),Math.min(c,a[o+2]+(a[o+5]-a[o+2])*DAYF+a[o+8]*GLOW))}
+var relit=[], LIT=null, DAYF=0, GLOW=1, GLT=[1,1,1];
+function mixLit(a,o){var c=a[o+9];return CC.setRGB(Math.min(c,a[o]+(a[o+3]-a[o])*DAYF+a[o+6]*GLOW*GLT[0]),Math.min(c,a[o+1]+(a[o+4]-a[o+1])*DAYF+a[o+7]*GLOW*GLT[1]),Math.min(c,a[o+2]+(a[o+5]-a[o+2])*DAYF+a[o+8]*GLOW*GLT[2]))}
 function keep(o,color){if(LIT&&color===CC){var u=o.userData.lit;if(!u){u=o.userData.lit=[];relit.push(o)}u.push(o.count);for(var q=0;q<10;q++)u.push(LIT[q])}LIT=null}
 function put(o,x,y,z,ry,sx_,sy_,sz_,color){D.position.set(x,y,z);D.rotation.set(0,ry||0,0);D.scale.set(sx_||1,sy_||sx_||1,sz_||sx_||1);D.updateMatrix();
   o.setMatrixAt(o.count,D.matrix);if(color){keep(o,color);o.setColorAt(o.count,color)}o.count++}
@@ -175,7 +178,13 @@ function putR(o,x,y,z,rx,ry,rz,s,color){D.position.set(x,y,z);D.rotation.set(rx,
   o.setMatrixAt(o.count,D.matrix);if(color){keep(o,color);o.setColorAt(o.count,color)}o.count++}
 function lerp(a,b,t){return a+(b-a)*t}
 function clamp(x,a,b){return Math.min(b,Math.max(a,x))}
-var uT={value:0}, uW={value:1}, uP={value:new THREE.Vector3(999,0,999)};
+var uT={value:0}, uW={value:1}, uP={value:new THREE.Vector3(999,0,999)}, uG={value:new THREE.Vector2(0,0)}, TAU=Math.PI*2;
+/* ---------- the turning year. Each season is one row: the blossom tree's four colours, how full it is and how brightly it glows; what falls from it and lies under it; the tint of the other leafy trees, the grass, the ground and the far hills; and how many flowers, lotus and fireflies are out. The hills follow Los Angeles: green after the winter rain, gold by summer ---------- */
+var SN=['Spring','Summer','Autumn','Winter'], SEAS={q:-1,shift:0,hill:[.15,.24,.2],glowI:1}, SP=[
+  {tree:[0xff9ec8,0xffc2dc,0xff7fb5,0xffe3ee],treeV:1,bloom:1,glow:[1,.62,.78],glowI:1,petal:0xffb3d6,fall:1,psize:.2,litter:[1,1,1],litterN:1,canopy:[[1,1.07,.9]],grass:[1,1.05,.9],ground:[1,1.03,.94],hill:[.13,.25,.15],flowers:1,lotus:.45,fly:.7},
+  {tree:[0x6fae5a,0x8cc46a,0x4f9650,0x7fba62],treeV:.5,bloom:.94,glow:[.78,.9,.6],glowI:.45,petal:0xcfe8a8,fall:.12,psize:.17,litter:[.55,1.25,.6],litterN:.22,canopy:[[.9,1,.84]],grass:[1.32,1.04,.62],ground:[1.2,1.02,.74],hill:[.31,.27,.14],flowers:.6,lotus:1,fly:1},
+  {tree:[0xff8a3c,0xffb24a,0xe5532e,0xffd27a],treeV:.95,bloom:.86,glow:[1,.62,.3],glowI:.85,petal:0xff9a4a,fall:.9,psize:.24,litter:[1.05,.72,.3],litterN:1,canopy:[[3,.72,.3],[3,.45,.25],[1.5,1,.5],[3.2,.38,.28],[2.8,.95,.3]],grass:[1.3,.98,.62],ground:[1.2,.98,.74],hill:[.27,.24,.15],flowers:.28,lotus:.15,fly:.45},
+  {tree:[0xfff4f8,0xffe4ee,0xf2f6ff,0xffd9e6],treeV:1,bloom:.3,glow:[.8,.86,1],glowI:.7,petal:0xf4f6ff,fall:.2,psize:.16,litter:[1,1.5,1.25],litterN:.3,canopy:[[.86,.9,.8]],grass:[.9,1.05,.96],ground:[.92,1.04,.98],hill:[.13,.24,.16],flowers:.16,lotus:0,fly:.25}];
 /* sway instanced plants from the root, and lean them away from Mochi's feet */
 function windy(m,amt,push){m.onBeforeCompile=function(sh){sh.uniforms.uT=uT;sh.uniforms.uP=uP;sh.uniforms.uAmt={value:amt};sh.uniforms.uW=uW;sh.uniforms.uPush={value:push};
   sh.vertexShader='uniform float uT;\nuniform float uW;\nuniform float uAmt;\nuniform float uPush;\nuniform vec3 uP;\n'+sh.vertexShader
@@ -183,12 +192,20 @@ function windy(m,amt,push){m.onBeforeCompile=function(sh){sh.uniforms.uT=uT;sh.u
   m.customProgramCacheKey=function(){return 'windy'};return m}
 /* surface detail for trees, drawn in the shader in world space: furrowed, lichen-patched bark and mottled, leafy canopies */
 var N3='float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
-function surf(m,code){m.onBeforeCompile=function(sh){
-  sh.vertexShader='varying vec3 vTW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvTW=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
+/* trees give to the wind: the higher up, the farther, so a trunk bends and its crown goes with it. uG.x is how hard they rock, uG.y how far a gust holds them over. The bark and leaf patterns are read before the tree moves, so they stay put on it */
+var SWAY='float th=max(position.y,0.)*tsc;float tp=tw.x*.35+tw.y*.27;float tb=th*th*(uG.x*(sin(uT*.9+tp)+.4*sin(uT*2.3+tp*1.9))+uG.y);vec3 wo=vec3(tb,-abs(tb)*.08,tb*.35);\n';
+function surf(m,code,sway){m.onBeforeCompile=function(sh){
+  if(sway){sh.uniforms.uT=uT;sh.uniforms.uG=uG}
+  sh.vertexShader='varying vec3 vTW;\n'+(sway?'uniform float uT;\nuniform vec2 uG;\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvTW=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif'+
+    (sway?'\n#ifdef USE_INSTANCING\nvec2 tw=instanceMatrix[3].xz;float tsc=length(instanceMatrix[1].xyz);\n#else\nvec2 tw=modelMatrix[3].xz;float tsc=1.;\n#endif\n'+SWAY+'#ifdef USE_INSTANCING\ntransformed+=(wo*mat3(instanceMatrix[0].xyz,instanceMatrix[1].xyz,instanceMatrix[2].xyz))/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),.000001);\n#else\ntransformed+=wo;\n#endif':''));
   sh.fragmentShader='varying vec3 vTW;\n'+N3+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)};
-  m.customProgramCacheKey=function(){return code};return m}
-function barkTex(m){return surf(m,'vec3 bq=vTW*vec3(11.,1.5,11.);float bb=n3(bq)*.6+n3(bq*2.4)*.4;diffuseColor.rgb*=.45+.85*smoothstep(.3,.62,bb);float li=smoothstep(.6,.8,n3(vTW*1.4+3.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,1.3,.95)+vec3(.012,.035,.022),li*.55);')}
-function leafTex(m){return surf(m,'float l1=n3(vTW*6.),l2=n3(vTW*17.),l3=n3(vTW*41.);float lf=l1*.4+l2*.35+l3*.25;diffuseColor.rgb*=.7+1.25*lf;diffuseColor.rgb+=vec3(.02,.055,.03)*smoothstep(.62,.85,l2*.6+l3*.4);')}
+  m.customProgramCacheKey=function(){return code+(sway?'~sway':'')};return m}
+/* the same give for things set out one by one in the open, like the blossoms: each rides the bough it sits on, and flutters */
+function swayBits(m){m.onBeforeCompile=function(sh){sh.uniforms.uT=uT;sh.uniforms.uG=uG;
+  sh.vertexShader='uniform float uT;\nuniform vec2 uG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat th=max(instanceMatrix[3].y,0.);float fl=instanceMatrix[3].x*3.1+instanceMatrix[3].z*2.3+instanceMatrix[3].y*4.7;float tb=th*th*(uG.x*(sin(uT*.9)+.4*sin(uT*2.3))+uG.y);float fa=.006+uG.y*8.;vec3 wo=vec3(tb+sin(uT*6.+fl)*fa,-abs(tb)*.08,tb*.35+cos(uT*5.+fl)*fa);transformed+=(wo*mat3(instanceMatrix[0].xyz,instanceMatrix[1].xyz,instanceMatrix[2].xyz))/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),.000001);\n#endif')};
+  m.customProgramCacheKey=function(){return 'swayBits'};return m}
+function barkTex(m){return surf(m,'vec3 bq=vTW*vec3(11.,1.5,11.);float bb=n3(bq)*.6+n3(bq*2.4)*.4;diffuseColor.rgb*=.45+.85*smoothstep(.3,.62,bb);float li=smoothstep(.6,.8,n3(vTW*1.4+3.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,1.3,.95)+vec3(.012,.035,.022),li*.55);',1)}
+function leafTex(m){return surf(m,'float l1=n3(vTW*6.),l2=n3(vTW*17.),l3=n3(vTW*41.);float lf=l1*.4+l2*.35+l3*.25;diffuseColor.rgb*=.7+1.25*lf;diffuseColor.rgb+=vec3(.02,.055,.03)*smoothstep(.62,.85,l2*.6+l3*.4);',1)}
 var haloTex=(function(){var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
   r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.4)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 function halo(color,size,op,x,y,z,nofog){var s=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op,fog:!nofog}));
@@ -200,11 +217,18 @@ var still=matchMedia('(prefers-reduced-motion:reduce)').matches, T=0;
 
 /* ---------- the real sky over Los Angeles: where the sun and moon stand at a given moment ---------- */
 var LAT=34.0522, LON=-118.2437, RAD=Math.PI/180, OBL=RAD*23.4397;
-var ENV={sa:0,saz:0,ha:0,ma:0,maz:0,frac:.5,wax:true,mf:0,dayF:1,nightF:0,lampF:0,sunW:1,dusk:0,e:1,windK:1,mist:0,stars:0};
+var ENV={sa:0,saz:0,ha:0,ma:0,maz:0,frac:.5,wax:true,mf:0,dayF:1,nightF:0,lampF:0,sunW:1,dusk:0,e:1,windK:1,mist:0,stars:0,sl:0,mk:384400,gust:0,gn:0,met:0,shw:'',shwR:0,shwS:0};
 function rasc(l,b){return Math.atan2(Math.sin(l)*Math.cos(OBL)-Math.tan(b)*Math.sin(OBL),Math.cos(l))}
 function decl(l,b){return Math.asin(Math.sin(b)*Math.cos(OBL)+Math.cos(b)*Math.sin(OBL)*Math.sin(l))}
-function sunEq(d){var m=RAD*(357.5291+.98560028*d),l=m+RAD*(1.9148*Math.sin(m)+.02*Math.sin(2*m)+.0003*Math.sin(3*m))+RAD*102.9372+Math.PI;return {d:decl(l,0),r:rasc(l,0),l:l}}
-function moonEq(d){var l=RAD*(218.316+13.176396*d),m=RAD*(134.963+13.064993*d),f=RAD*(93.272+13.22935*d),lon=l+RAD*6.289*Math.sin(m),lat=RAD*5.128*Math.sin(f);return {d:decl(lon,lat),r:rasc(lon,lat),l:lon,k:385001-20905*Math.cos(m)}}
+function sunEq(d){var m=RAD*(357.5291+.98560028*d),l=m+RAD*(1.9148*Math.sin(m)+.02*Math.sin(2*m)+.0003*Math.sin(3*m))+RAD*(102.9372+4.709e-5*d)+Math.PI;return {d:decl(l,0),r:rasc(l,0),l:l}}
+/* the moon, with the larger wobbles in its path and its distance, so that a full moon lands on the right night and a near one can be told from a far one */
+function moonEq(d){var l=RAD*(218.316+13.176396*d),m=RAD*(134.963+13.064993*d),f=RAD*(93.272+13.22935*d),e2=2*RAD*(297.8502+12.190749*d),ms=RAD*(357.5291+.98560028*d),
+  lon=l+RAD*(6.289*Math.sin(m)+1.274*Math.sin(e2-m)+.658*Math.sin(e2)+.214*Math.sin(2*m)-.186*Math.sin(ms)-.114*Math.sin(2*f)),
+  lat=RAD*(5.128*Math.sin(f)+.281*Math.sin(m+f)+.278*Math.sin(m-f)+.173*Math.sin(e2-f));
+  return {d:decl(lon,lat),r:rasc(lon,lat),l:lon,k:385001-20905*Math.cos(m)-3699*Math.cos(e2-m)-2956*Math.cos(e2)-570*Math.cos(2*m)}}
+function mod2(a){a%=TAU;return a<0?a+TAU:a}
+/* the yearly meteor showers: name, where the sun stands when each peaks (its longitude, in degrees, on the star maps of 2000), how many days the peak is wide, and how strong it is beside the best */
+var SHOWERS=[['Quadrantid',283.15,.6,1],['Lyrid',32.32,1,.55],['Eta Aquariid',45.5,2.5,.6],['Perseid',140,1.4,1],['Orionid',208,2.2,.55],['Leonid',235.27,1.2,.5],['Geminid',262.2,1.4,1],['Ursid',270.7,.8,.4]];
 /* altitude above the horizon, azimuth measured from due south (positive toward the west), and h, the angle since the body crossed due south */
 function horiz(d,q){var h=RAD*(280.16+360.9856235*d)+RAD*LON-q.r,p=RAD*LAT;
   return {h:Math.atan2(Math.sin(h),Math.cos(h)),alt:Math.asin(Math.sin(p)*Math.sin(q.d)+Math.cos(p)*Math.cos(q.d)*Math.cos(h)),az:Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(p)-Math.tan(q.d)*Math.cos(p))}}
@@ -216,9 +240,21 @@ function astro(ms){
   ENV.sa=hs.alt/RAD;ENV.saz=hs.az;ENV.ha=hs.h;ENV.ma=hm.alt/RAD;ENV.maz=hm.az;ENV.frac=(1+Math.cos(inc))/2;ENV.wax=Math.sin(m.l-s.l)>0;
   ENV.dayF=ss(-7,6,ENV.sa);ENV.nightF=ss(-3,-11,ENV.sa);ENV.lampF=ss(3,-5,ENV.sa);ENV.sunW=ss(-4.5,3,ENV.sa);ENV.dusk=Math.exp(-Math.pow((ENV.sa-1.5)/5.5,2));
   ENV.mf=ENV.frac*ss(-1,10,ENV.ma);
+  /* where the year has got to, how far off the moon is, and which meteor shower, if any, the Earth is passing through tonight */
+  ENV.sl=mod2(s.l); ENV.mk=m.k;
+  var l0=mod2(s.l-RAD*3.8246e-5*d)/RAD,best=0,nm='',rb=0,i,dl,rr;
+  for(i=0;i<SHOWERS.length;i++){dl=l0-SHOWERS[i][1];dl-=360*Math.round(dl/360);rr=Math.exp(-dl*dl/(SHOWERS[i][2]*SHOWERS[i][2]));if(rr*SHOWERS[i][3]>best){best=rr*SHOWERS[i][3];nm=SHOWERS[i][0];rb=rr}}
+  ENV.shw=best>.03?nm:'';ENV.shwR=rb;ENV.shwS=best;
 }
+/* the day the season turns: an equinox or a solstice falls between this Los Angeles midnight and the next */
+var TURNS=['Spring equinox','Summer solstice','Autumn equinox','Winter solstice'], turnK=-1, turnV='';
+function turnToday(day0){if(day0!==turnK){turnK=day0;var a=Math.floor(mod2(sunEq(jd(day0)).l)/(Math.PI/2)),b=Math.floor(mod2(sunEq(jd(day0+864e5)).l)/(Math.PI/2));turnV=a!==b?TURNS[b%4]:''}return turnV}
 /* the moon's phase in words, from how much of it is lit and whether it is ahead of or behind the sun */
-function moonName(){var f=ENV.frac,w=ENV.wax;return f<.03?'New moon':f>.97?'Full moon':Math.abs(f-.5)<.06?(w?'First quarter moon':'Last quarter moon'):(w?'Waxing ':'Waning ')+(f<.5?'crescent':'gibbous')+' moon'}
+/* a full moon carries its almanac name for the month, and is called a supermoon when it is full near the closest point of its orbit */
+var MOONS=['Wolf','Snow','Worm','Pink','Flower','Strawberry','Buck','Sturgeon','Corn','Hunter’s','Beaver','Cold'];
+function moonName(){var f=ENV.frac,w=ENV.wax;
+  if(f>.97){var md=laMD(nowMs()),n=MOONS[md[0]-1]||'';if((md[0]===9&&md[1]>=8)||(md[0]===10&&md[1]<=7))n='Harvest';return 'Full '+n+' Moon'+(ENV.mk<362000?', a supermoon':'')}
+  return f<.03?'New moon':Math.abs(f-.5)<.06?(w?'First quarter moon':'Last quarter moon'):(w?'Waxing ':'Waning ')+(f<.5?'crescent':'gibbous')+' moon'}
 /* the Los Angeles clock, whatever zone the viewer is in */
 var pfmt=null,tfmt=null;
 try{pfmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});tfmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'})}catch(e){pfmt=tfmt=null}
@@ -228,6 +264,9 @@ function laMin(ms){
   for(var i=0;i<p.length;i++){if(p[i].type==='hour')h=+p[i].value;else if(p[i].type==='minute')m=+p[i].value;else if(p[i].type==='second')s=+p[i].value}
   return (h%24)*60+m+s/60}
 function laTime(ms){try{return tfmt?tfmt.format(new Date(ms)):''}catch(e){return ''}}
+/* the Los Angeles month and day */
+var mfmt=null; try{mfmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'numeric',day:'numeric'})}catch(e){mfmt=null}
+function laMD(ms){var dd=new Date(ms),mo=dd.getMonth()+1,da=dd.getDate();if(mfmt)try{var p=mfmt.formatToParts(dd);for(var i=0;i<p.length;i++){if(p[i].type==='month')mo=+p[i].value;else if(p[i].type==='day')da=+p[i].value}}catch(e){}return [mo,da]}
 /* today's sunrise and sunset, in minutes after Los Angeles midnight */
 var sunDay={key:-1,rise:400,set:1010};
 function sunTimes(day0){
@@ -244,19 +283,54 @@ function nowMs(){var t=Date.now();return peek<0?t:t-laMin(t)*6e4+peek*6e4}
 
 /* ---------- weather: WX is the latest reading, WS eases toward it so a change drifts in ---------- */
 var WX={ok:false}, CLEAR={cov:0,rain:0,snow:0,fog:0,wind:5,th:0}, WS={cov:0,rain:0,snow:0,fog:0,wind:5,th:0};
+/* ADV is a wind advisory or high wind warning from the weather service, if one is out. TRY is weather the viewer has asked to see for a moment, whatever the real sky is doing */
+var ADV={lv:0}, TRY='', TRYS=['','rain','storm','wind','meteors'], TRYN={rain:'Rain',storm:'Thunderstorm',wind:'Wind advisory',meteors:'Meteor shower'},
+    TRYW={rain:{cov:.95,rain:.7,snow:0,fog:.12,wind:8,th:0},storm:{cov:1,rain:1,snow:0,fog:.1,wind:17,th:1},wind:{cov:.12,rain:0,snow:0,fog:0,wind:33,th:0},meteors:CLEAR};
+
+/* ---------- holidays. Small things come out on the day and go away again: lights for the New Year, a cake on Mochi's birthday (6 January), pennants for the Fourth of July, pumpkins for Halloween and Thanksgiving, a menorah for Chanukah, a wreath for Christmas. HOL says what today calls for; TRYH is a holiday the viewer has asked to see ---------- */
+var HOL={key:'',fr:'',men:-1,lb:[]}, TRYH='', FWON=false, HOLS=['','newyear','birthday','july4','halloween','thanksgiving','chanukah','christmas'],
+    HOLN={newyear:'New Year’s',birthday:'Mochi’s birthday',july4:'Fourth of July',halloween:'Halloween',thanksgiving:'Thanksgiving',chanukah:'Chanukah',christmas:'Christmas'};
+/* the Hebrew calendar, as far as it is needed to find the 25th of Kislev: the count of days to each new year, after its postponements */
+function hebElapsed(y){var mo=Math.floor((235*y-234)/19),d=mo*29+Math.floor((12084+13753*mo)/25920);return (3*(d+1))%7<3?d+1:d}
+function hebNewYear(y){var a=hebElapsed(y-1),b=hebElapsed(y),c=hebElapsed(y+1);return -1373427+b+(c-b===356?2:b-a===382?1:0)}
+/* the first day of Chanukah that begins in calendar year g, as a count of days from 1 January 1970. The first candle is lit the evening before */
+function chanukah(g){var y=g+3761,ny=hebNewYear(y),len=hebNewYear(y+1)-ny;return ny+30+(len%10===5?30:29)+24-719163}
+function holidays(day0){
+  var dn=Math.floor((day0+432e5)/864e5),key=dn+'|'+TRYH; if(HOL.key===key)return HOL;
+  var D=new Date(dn*864e5),mo=D.getUTCMonth()+1,da=D.getUTCDate(),wd=D.getUTCDay(),yr=D.getUTCFullYear(),t=TRYH,h={key:key},lb=[],c,n;
+  h.nye=t?t==='newyear':mo===12&&da===31; h.ny1=!t&&mo===1&&da===1;
+  h.bday=t?t==='birthday':mo===1&&da===6;
+  h.july=t?t==='july4':mo===7&&da<=4; h.j4=t?t==='july4':mo===7&&da===4;
+  h.hall=t?t==='halloween':mo===10&&da===31;
+  h.thanks=t?t==='thanksgiving':mo===11&&wd===4&&da>=22&&da<=28;
+  /* pumpkins: 2 carved, for the week up to Halloween; 1 plain, for Thanksgiving */
+  h.pump=h.thanks?1:t?(t==='halloween'?2:0):(mo===10&&da>=25?2:0);
+  h.xmas=t?t==='christmas':mo===12&&da>=18&&da<=25;
+  /* Chanukah runs eight nights from the evening before the 25th of Kislev. men is how many candles tonight, 0 on the last day when none are left to light, -1 when it is not Chanukah */
+  h.men=-1; if(t==='chanukah')h.men=8; else if(!t)for(c=yr;c>=yr-1;c--){n=dn-chanukah(c)+2;if(n>=1&&n<=9){h.men=n<=8?n:0;break}}
+  h.fr=h.bday?'tea':h.thanks?'supper':'';
+  if(t)lb.push(HOLN[t]+' (trying it out)');
+  else{if(h.nye)lb.push('New Year’s Eve');if(h.ny1)lb.push('Happy New Year');if(h.bday)lb.push('Mochi’s birthday');if(h.j4)lb.push('Fourth of July');if(h.hall)lb.push('Halloween');if(h.thanks)lb.push('Thanksgiving');
+    if(h.men>0)lb.push('Chanukah, night '+h.men);else if(h.men===0)lb.push('Chanukah');if(mo===12&&da===24)lb.push('Christmas Eve');if(mo===12&&da===25)lb.push('Christmas Day')}
+  h.lb=lb; HOL=h; return h}
 
 /* ---------- the otter's day ---------- */
-function lanternOn(k,m,set){return m>=set-15+(k+1)*7&&m<1320+(k+1)*3}
+/* on New Year's Eve the lanterns stay lit until the fireworks are over */
+function lanternOn(k,m,set){return (m>=set-15+(k+1)*7&&m<1320+(k+1)*3)||(HOL.nye&&m>=1320)||(HOL.ny1&&m<14)}
 /* each Los Angeles date gets its own turn of the routine: a nap, a drawing or a swim after lunch, a row or a swim before it, and on some days friends come by */
 function hash(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return (n^n>>>16)>>>0}
 var PLAN={key:null},dayShift=0;
 function planFor(day0){
-  var d=Math.floor((day0+432e5)/864e5)+dayShift; if(PLAN.key===d)return PLAN;
+  /* friends always come for his birthday tea and for Thanksgiving supper */
+  var d=Math.floor((day0+432e5)/864e5)+dayShift,hf=dayShift?'':HOL.fr||''; if(PLAN.key===d&&PLAN.hf===hf)return PLAN;
   var h=hash(d),aft=(d+hash(Math.floor(d/7)))%3,v=(h>>>8)%5;
-  PLAN={key:d,aft:aft,pond:aft===2?0:(h>>>3)%2,morn:aft===1?0:((h>>>5)%3===0?1:0),friends:v===0?'tea':v===1?'supper':''}; return PLAN}
+  PLAN={key:d,hf:hf,aft:aft,pond:aft===2?0:(h>>>3)%2,morn:aft===1?0:((h>>>5)%3===0?1:0),friends:hf||(v===0?'tea':v===1?'supper':'')}; return PLAN}
 /* what Mochi is doing at minute m of the day; dawn and dusk tasks follow the real sunrise and sunset */
 function activityAt(m,rise,set,P){
   var rainy=WS.rain>.25,temp=WX.ok&&WX.temp!=null?WX.temp:70,a;
+  /* fireworks bring him out to watch, and on New Year's Eve he stays up for them */
+  if(FWON)return 'fireworks';
+  if(HOL.nye&&m>=1320)return 'nyeve';
   if(m<rise-25||m>=1335)return 'sleep';
   if(m>=1320)a='lightsout';
   else if(m<rise-5)a='wake';
@@ -278,11 +352,13 @@ function activityAt(m,rise,set,P){
   else a='fish2';
   if(WS.th>.5)return a==='nap'?'nap':'storm';
   if(rainy){if(a==='garden'||a==='row'||a==='float'||a==='mend'||a==='sweep'||a==='draw')a='rainwatch';else if(a==='read'||a==='stargaze')a='readin'}
+  /* in a wind advisory the pond is no place to be: the boat stays tied up and the easel stays indoors */
+  else if(WINDY&&(a==='row'||a==='float'||a==='swim'||a==='draw'))a='windhold';
   return a}
 var SAYS={sleep:'is asleep in the hammock',wake:'is stretching awake',fish:'is fishing off the end of the deck',tea:'is having the first tea of the day',garden:'is watering the tea bushes',
   row:'is out rowing on the pond',float:'is floating on the pond with a cup of tea',lunch:'is having lunch on the deck',nap:'is napping in the hammock',sweep:'is sweeping the deck',tea2:'is having afternoon tea',
   mend:'is patching the rowboat',fish2:'is fishing for supper',lanterns:'is lighting the lanterns',cook:'is inside, cooking supper',dine:'is eating supper on the deck',read:'is reading by lantern light',
-  stargaze:'is out with the telescope',lightsout:'is putting out the lanterns',storm:'is inside, waiting out the storm',rainwatch:'is watching the rain with a cup of tea',draw:'is drawing the pond at the easel',swim:'is swimming laps around the pond',teaf:'has friends over for tea',dinef:'has friends over for supper',readin:'is inside, reading by the stove'};
+  stargaze:'is out with the telescope',lightsout:'is putting out the lanterns',storm:'is inside, waiting out the storm',rainwatch:'is watching the rain with a cup of tea',draw:'is drawing the pond at the easel',swim:'is swimming laps around the pond',teaf:'has friends over for tea',dinef:'has friends over for supper',readin:'is inside, reading by the stove',windhold:'is holding on to his hat in the wind',fireworks:'is watching the fireworks',nyeve:'is staying up to see the New Year in'};
 
 /* ---------- the lie of the land: a pond with a near shore, a far shore and a bank on the left where the garden is ---------- */
 var WATER=0, DECK=1, TREE=[-12.6,-3.8], hideInMirror=[], leafMat=null, shadowMat=null;
@@ -374,7 +450,8 @@ var moon=new THREE.Mesh(new THREE.SphereGeometry(20,32,20),new THREE.ShaderMater
   vertexShader:'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=(modelMatrix*vec4(normal,0.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform sampler2D map;uniform vec3 sunD;uniform float dim;varying vec2 vUv;varying vec3 vN;void main(){float l=smoothstep(-.06,.16,dot(normalize(vN),sunD));gl_FragColor=vec4(texture2D(map,vUv).rgb*(.02+.98*l)*dim,1.0);}'})); scene.add(moon);
 var moonHalo=halo(0x9fb4ff,230,.45,0,0,0,true);
-var shoot=halo(0xdfe8ff,1,0,0,0,0,true), shootT=5, shootA=-1, shootP=new THREE.Vector3(), shootD=new THREE.Vector3();
+var shoots=[], shootT=5;
+for(var si=0;si<3;si++)shoots.push({s:halo(0xdfe8ff,1,0,0,0,0,true),A:-1,P:new THREE.Vector3(),D:new THREE.Vector3(),k:1});
 /* far hills: three ridges that take their colour from the hour */
 var hills=[];
 (function(){
@@ -391,7 +468,7 @@ var groundGeo, GN, GD, GL, GS;
 /* the ground keeps, per vertex, a moonlight colour, a daylight colour, its shade and its lantern glow, and mixes them for the hour */
 function groundLight(){var ca=groundGeo.attributes.color,a=ca.array,n=GS.length,cr=.55+.45*DAYF,cg=.38+.62*DAYF,cb=.34+.66*DAYF;
   for(var i=0;i<n;i++){var j=i*3,s=GS[i];
-    a[j]=Math.min(cr,(GN[j]+(GD[j]-GN[j])*DAYF)*s+GL[j]*GLOW);a[j+1]=Math.min(cg,(GN[j+1]+(GD[j+1]-GN[j+1])*DAYF)*s+GL[j+1]*GLOW);a[j+2]=Math.min(cb,(GN[j+2]+(GD[j+2]-GN[j+2])*DAYF)*s+GL[j+2]*GLOW)}
+    a[j]=Math.min(cr,(GN[j]+(GD[j]-GN[j])*DAYF)*s+GL[j]*GLOW*GLT[0]);a[j+1]=Math.min(cg,(GN[j+1]+(GD[j+1]-GN[j+1])*DAYF)*s+GL[j+1]*GLOW*GLT[1]);a[j+2]=Math.min(cb,(GN[j+2]+(GD[j+2]-GN[j+2])*DAYF)*s+GL[j+2]*GLOW*GLT[2])}
   ca.needsUpdate=true}
 (function(){
   var c2=document.createElement('canvas');c2.width=c2.height=256;var g2=c2.getContext('2d'),im=g2.createImageData(256,256);
@@ -416,7 +493,7 @@ function groundLight(){var ca=groundGeo.attributes.color,a=ca.array,n=GS.length,
   }
   g.computeVertexNormals();
   g.setAttribute('color',new THREE.BufferAttribute(cl,3));
-  scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,map:tex}))); groundGeo=g; groundLight();
+  SEAS.ground=new THREE.MeshBasicMaterial({vertexColors:true,map:tex}); scene.add(new THREE.Mesh(g,SEAS.ground)); groundGeo=g; groundLight();
 })();
 
 /* ---------- pond surface: a mirror with ripples ---------- */
@@ -425,10 +502,10 @@ var water=null, pondC=null;
   var g=new THREE.PlaneGeometry(150,72), rs=[];for(var i=0;i<8;i++)rs.push(new THREE.Vector3(0,0,-100));
   if(THREE.Reflector){try{
     water=new THREE.Reflector(g,{color:0x0a1830,textureWidth:LOW?512:1024,textureHeight:LOW?512:1024,clipBias:.003,shader:{
-      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},uT:{value:0},uR:{value:rs}},
+      uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},uT:{value:0},uR:{value:rs},uChop:{value:1}},
       vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.0);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:'uniform vec3 color;uniform sampler2D tDiffuse;uniform float uT;uniform vec3 uR[8];varying vec4 vUv;varying vec3 vW;void main(){'+
-        'vec2 n=.0022*vec2(sin(vW.x*3.1+uT*1.1)+sin(vW.z*2.3-uT*.8+vW.x*.7),cos(vW.z*2.9+uT*.9)+sin(vW.x*1.7+uT*.6-vW.z*.5));float gl=0.;'+
+      fragmentShader:'uniform vec3 color;uniform sampler2D tDiffuse;uniform float uT;uniform float uChop;uniform vec3 uR[8];varying vec4 vUv;varying vec3 vW;void main(){'+
+        'vec2 n=.0022*uChop*vec2(sin(vW.x*3.1+uT*1.1)+sin(vW.z*2.3-uT*.8+vW.x*.7),cos(vW.z*2.9+uT*.9)+sin(vW.x*1.7+uT*.6-vW.z*.5));float gl=0.;'+
         'for(int i=0;i<8;i++){vec2 d=vW.xz-uR[i].xy;float r=length(d)+.0001;float age=uT-uR[i].z;float ring=r-age*1.25;'+
         'float a=exp(-ring*ring*7.)*exp(-age*.8)*step(0.,age)*smoothstep(0.,.25,age)/(1.+r*.15);float w=sin(ring*13.)*a;n+=d/r*w*.028;gl+=max(w,0.)*.5;}'+
         'vec4 uv=vUv;uv.xy+=n*uv.w;vec3 refl=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);float fr=.22+.74*pow(1.-max(V.y,0.),2.5);'+
@@ -451,7 +528,7 @@ function ripple(x,z,delay){if(!water)return;water.material.uniforms.uR.value[rip
     var B1=[ox-px,0,oz-pz],B2=[ox+px,0,oz+pz],M1=[ox-px*.7+dx*lean*.35,h*.55,oz-pz*.7+dz*lean*.35],M2=[ox+px*.7+dx*lean*.35,h*.55,oz+pz*.7+dz*lean*.35],T=[ox+dx*lean,h,oz+dz*lean];
     [[B1,.3],[B2,.3],[M1,.7],[B2,.3],[M2,.7],[M1,.7],[M1,.7],[M2,.7],[T,1]].forEach(function(v){pos.push(v[0][0],v[0][1],v[0][2]);cl.push(v[1],v[1],v[1])})}
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
-  var N=LOW?9000:21000, m=inst(g,windy(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),5,.75),N); hideInMirror.push(m);
+  var N=LOW?9000:21000, m=inst(g,windy(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),5,.75),N); hideInMirror.push(m); SEAS.grass=m.material;
   for(var n=0;n<N*14&&m.count<N;n++){
     var near=rnd()<.64,x,z;
     if(near){x=-18+rnd()*36;z=10+rnd()*6.4}else{x=-20+rnd()*13;z=-11+rnd()*23}
@@ -479,6 +556,7 @@ var koi, koiData=[];
     if(landD(x,z)>-.5||(x>-5.5&&x<8.6&&z>4.2&&z<8.6)||(x>-8&&x<8&&z>-3.2&&z<3.9))continue;
     var s=.55+rnd()*.8; lit(.07,.2,.14,x,z,.6,.5,.092,.231,.092); put(pads,x,WATER+.012,z,rnd()*6,s,1,s,CC);
     if(k%2===0&&lotus.count<40){CC.setHex(k%4?0xff9fd0:0xfff0f6).multiplyScalar(.62);put(lotus,x+.08,WATER+.02,z,rnd()*6,.8+rnd()*.5,0,0,CC)} k++}
+  SEAS.lotus=lotus; lotus.userData.n=lotus.count;
   /* rocks along the waterline */
   var rg=[0,1,2].map(function(q){return blob(.5,2,.28,1.3,q*5+2)}), rocks=rg.map(function(g){return inst(g,mat(0x3c3e50,{roughness:1}),40)});
   for(i=0,tries=0;i<84&&tries<6000;tries++){
@@ -491,7 +569,7 @@ var koi, koiData=[];
     var B1=[ox-px,0,oz-pz],B2=[ox+px,0,oz+pz],M1=[ox-px*.7+dx*lean*.3,h*.55,oz-pz*.7+dz*lean*.3],M2=[ox+px*.7+dx*lean*.3,h*.55,oz+pz*.7+dz*lean*.3],T=[ox+dx*lean,h,oz+dz*lean];
     [[B1,.3],[B2,.3],[M1,.7],[B2,.3],[M2,.7],[M1,.7],[M1,.7],[M2,.7],[T,1]].forEach(function(v){pos.push(v[0][0],v[0][1],v[0][2]);cl.push(v[1],v[1],v[1])})}
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
-  var reeds=inst(g,windy(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),.5,.5),420);
+  var reeds=inst(g,windy(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),.5,.5),420); SEAS.reed=reeds.material;
   var cg=merge([[new THREE.CylinderGeometry(.008,.01,1,4),M(0,.5,0),rgb(.2,.4,.26)],[new THREE.CylinderGeometry(.028,.028,.2,6),M(0,1.02,0),rgb(.42,.26,.16)],[new THREE.CylinderGeometry(.004,.004,.1,3),M(0,1.17,0),rgb(.42,.26,.16)]],.4);
   var cat=inst(cg,windy(new THREE.MeshBasicMaterial({vertexColors:true}),.5,.5),110);
   for(i=0,tries=0;i<420&&tries<30000;tries++){
@@ -539,6 +617,7 @@ var teaRows=[];
     var v=i%3; put(lt[v],s[0],y,s[1],s[3],s[2]); CC.setHSL(.3+rnd()*.12,.15,.42+rnd()*.16); put(lc[v],s[0],y,s[1],s[3],s[2],0,0,CC);
     if(i<4&&orbs.count<84)for(var q=0;q<7;q++){var a2=rnd()*6.28,r2=.6+rnd()*1.3*s[2];put(orbs,s[0]+Math.cos(a2)*r2,y+(1.95+rnd()*.5)*s[2],s[1]+Math.sin(a2)*r2)}
   });
+  SEAS.lc=lc; lc.forEach(function(m){m.userData.base=m.instanceColor.array.slice(0,m.count*3)});
   function bush(seed){var r=rng(seed),C=[];for(var i=0;i<7;i++){var a=r()*6.28,d=r()*.45,l=.11+r()*.07;var c=rgb(l*.9,l*2,l*1.5),rd=.28+r()*.2,bx=Math.cos(a)*d,by=.22+r()*.3,bz=Math.sin(a)*d;C.push([foliage(rd,2,r()*9),M(bx,by,bz,0,r()*6,0,1,.85,1),c]);sprinkle(C,bx,by,bz,rd,34,.12,c,r)}return merge(C)}
   var sh=[bush(3),bush(8)].map(function(g){return inst(g,leafM,60)}), n=0, x, z, s2;
   /* two rows of tea bushes in the garden */
@@ -585,7 +664,7 @@ var teaRows=[];
   var pal=[0xa878ff,0xff6fb8,0xffd98a,0x6fc4ff,0xe8e4ff];
   function flower(x,z,ci){var h=.26+rnd()*.42,y=height(x,z)-.01,ry=rnd()*6.28,ty=ci===0?2:(ci===1||ci===3?0:1);
     lit(.75,.85,.8,x,z,1.2,1.2,.735,.644,.333);put(stems,x,y,z,ry,h,h,h,CC);
-    CC.setHex(pal[ci]).multiplyScalar(.42+rnd()*.3);put(H[ty],x,y,z,ry,h,h,h,CC)}
+    CC.setHex(pal[ci]).multiplyScalar(.42+rnd()*.3);put(H[ty],x,y,z,ry,h,h,h,CC);(H[ty].userData.ord||(H[ty].userData.ord=[])).push(stems.count-1)}
   for(var n=0,t=0;t<9000&&stems.count<(LOW?330:560);t++){
     var near=t%5<3,x,z;
     if(near){x=-18+rnd()*36;z=11.4+rnd()*4.6}else{x=-19.5+rnd()*11.8;z=-10+rnd()*21}
@@ -595,6 +674,7 @@ var teaRows=[];
     var patch=Math.sin(x*.55+1.3)+Math.sin(z*.8+x*.21); if(patch<-.15&&rnd()<.8)continue;
     flower(x,z,(Math.floor((x+40)*.28+(near?0:2))+(rnd()<.2?1:0))%5); n++;
   }
+  SEAS.stems=stems; SEAS.heads=H; stems.userData.n=stems.count;
 })();
 
 /* ---------- the blossom tree at the edge of the garden ---------- */
@@ -614,16 +694,17 @@ var petals, petalBase=[], PN=LOW?150:260, treeLight, treeHalo;
   for(var i=0;i<6;i++){var a=i/6*6.28+r();L.push(seg(vec(TX+Math.cos(a)*.95,y0-.05,TZ+Math.sin(a)*.95),vec(TX+Math.cos(a)*.2,y0+.75,TZ+Math.sin(a)*.2),.1,.26,bark,6))}
   add(merge(L),barkTex(vmat()));
   var fl=[];for(i=0;i<5;i++)fl.push([petal(.1,.075,.018),M(0,0,0,0,i/5*6.283,.3),WHITE]);
-  var NB=LOW?3200:5800, bl=inst(merge(fl),glow(0xffffff,{vertexColors:true,side:THREE.DoubleSide}),NB); bl.userData.cast=true; var pinks=[0xff9ec8,0xffc2dc,0xff7fb5,0xffe3ee];
+  var NB=LOW?3200:5800, bl=inst(merge(fl),swayBits(glow(0xffffff,{vertexColors:true,side:THREE.DoubleSide})),NB); bl.userData.cast=true; var pinks=[0xff9ec8,0xffc2dc,0xff7fb5,0xffe3ee], BLD=[];
   tips.forEach(function(t,ti){
     var n=Math.min(42,Math.floor((NB*.72)/tips.length));
     for(var k=0;k<n&&bl.count<NB;k++){var th=rnd()*6.28,ph=Math.acos(rnd()*2-1),rr=.15+Math.pow(rnd(),.6)*.8;
-      CC.setHex(pinks[(ti+k)%4]).multiplyScalar(.46+rnd()*.36);
+      var bv=.46+rnd()*.36; BLD.push((ti+k)%4,bv); CC.setHex(pinks[(ti+k)%4]).multiplyScalar(bv);
       putR(bl,t.x+Math.sin(ph)*Math.cos(th)*rr,t.y+Math.cos(ph)*rr*.75,t.z+Math.sin(ph)*Math.sin(th)*rr,rnd()*6,rnd()*6,rnd()*6,.75+rnd()*.75,CC)}
     if(ti%3===0&&Math.hypot(t.x-TX,t.z-TZ)>1.6){var len=6+Math.floor(rnd()*16);
       for(k=0;k<len&&bl.count<NB;k++){var yy=t.y-.3-k*.15; if(yy<y0+2.4)break;
-        CC.setHex(pinks[(ti+k)%4]).multiplyScalar(.38+rnd()*.3);putR(bl,t.x+(rnd()-.5)*.12,yy,t.z+(rnd()-.5)*.12,rnd()*6,rnd()*6,rnd()*6,.6+rnd()*.4,CC)}}
+        var bw=.38+rnd()*.3; BLD.push((ti+k)%4,bw); CC.setHex(pinks[(ti+k)%4]).multiplyScalar(bw);putR(bl,t.x+(rnd()-.5)*.12,yy,t.z+(rnd()-.5)*.12,rnd()*6,rnd()*6,rnd()*6,.6+rnd()*.4,CC)}}
   });
+  SEAS.bl=bl; SEAS.bld=BLD; SEAS.blm=bl.instanceMatrix.array.slice(0,bl.count*16);
   var pl=new THREE.PointLight(0xff9ec8,1.2,24,2); pl.position.set(TX+.6,y0+3.4,TZ+.6); scene.add(pl); treeLight=pl;
   treeHalo=halo(0xff8fc0,17,.14,TX+.5,y0+5.4,TZ);
   /* petals come down on the breeze and drift out over the deck */
@@ -636,6 +717,7 @@ var petals, petalBase=[], PN=LOW?150:260, treeLight, treeHalo;
   for(i=0;i<1500;i++){var a2=rnd()*6.28,r2=Math.pow(rnd(),.7)*(i%4?7.5:12),x=TX+1+Math.cos(a2)*r2*1.15,z=TZ+1.5+Math.sin(a2)*r2,h=height(x,z);
     if(x>-7.3&&z>-2.7&&z<2.3&&x<7.5)continue;
     CC.setHex(i%3?0xff9ec8:0xffd6e6).multiplyScalar(.35+rnd()*.3);putR(fp,x,(h<WATER?WATER:h)+.014,z,0,rnd()*6.28,0,.7+rnd()*.8,CC)}
+  SEAS.fp=fp; fp.userData.n=fp.count;
 })();
 
 /* ---------- fireflies ---------- */
@@ -646,6 +728,15 @@ var flies, flyBase=[], FN=LOW?110:190;
     flyBase.push(x,Math.max(0,height(x,z))+.35+rnd()*2.2,z,rnd()*6.28,.3+rnd()*.6)}
   var g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   flies=new THREE.Points(g,new THREE.PointsMaterial({map:haloTex,color:0xe8ff9a,size:.3,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false})); flies.frustumCulled=false; scene.add(flies);
+})();
+
+/* ---------- leaves torn loose in a gale: they cross the whole view, and only fly when the wind is up ---------- */
+var gale, galeD=[], GALE=LOW?80:160;
+(function(){
+  var pos=new Float32Array(GALE*3);
+  for(var k=0;k<GALE;k++)galeD.push(Math.random()*34,.3+Math.random()*5.5,-8+Math.random()*19,Math.random()*6.28,.7+Math.random()*.7);
+  var g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  gale=new THREE.Points(g,new THREE.PointsMaterial({map:haloTex,color:0xffb3d6,size:.24,transparent:true,opacity:0,depthWrite:false})); gale.frustumCulled=false; gale.visible=false; scene.add(gale);
 })();
 
 /* ---------- mist lying on the water ---------- */
@@ -681,7 +772,7 @@ function shadows(){
 }
 
 /* ---------- the boathouse: a deck on stilts, a small house with a porch and a hammock, four paper lanterns ---------- */
-var LAN=[[-6.4,2.62,.3],[-.35,3.02,.86],[2.8,3.02,.86],[6.95,2.62,.4]], lanLvl=[0,0,0,0], lanBody=[], lanHalo=[], lanLight=[], inLvl=0, inLight, winGlow, doorGlow, smoke=[], woodM;
+var LAN=[[-6.4,2.62,.3],[-.35,3.02,.86],[2.8,3.02,.86],[6.95,2.62,.4]], lanLvl=[0,0,0,0], lanBody=[], lanHalo=[], lanLight=[], lanSwing=[], inLvl=0, inLight, winGlow, doorGlow, smoke=[], woodM;
 function gy(x,z){
   if(x>=-7.15)return DECK;
   if(x>-8.75&&Math.abs(z-1.55)<.6)return lerp(RAMPY,DECK,(x+8.75)/1.6);
@@ -729,11 +820,12 @@ var RAMPY=height(-8.75,1.55)+.04;
   S.push([new THREE.CylinderGeometry(.018,.028,.16,6),M(-2.37,1.83,.82,0,0,-.9),TEAL]); S.push([new THREE.TorusGeometry(.07,.014,6,12,Math.PI),M(-2.66,1.81,.82,0,0,Math.PI/2),TEAL]);
   /* lantern posts at the two ends of the deck, strings from the eaves, and the lanterns' wooden caps */
   cyl(S,-6.78,DECK,3.08,.3,.05,.04,W2,8); box(S,-6.8,-6.36,3.02,3.07,.275,.325,W2); cyl(S,7.3,DECK,3.08,.4,.05,.04,W2,8); box(S,6.91,7.32,3.02,3.07,.375,.425,W2);
-  LAN.forEach(function(L,k){var top=k===1||k===2?3.56:3.03; cyl(S,L[0],L[1]+.22,top,L[2],.008,.008,W2,4); cyl(S,L[0],L[1]+.17,L[1]+.22,L[2],.1,.085,W2,10); cyl(S,L[0],L[1]-.21,L[1]-.17,L[2],.075,.09,W2,10)});
+  var lanParts=LAN.map(function(L,k){var top=k===1||k===2?3.56:3.03,P=[]; cyl(P,0,L[1]+.22-top,0,0,.008,.008,W2,4); cyl(P,0,L[1]+.17-top,L[1]+.22-top,0,.1,.085,W2,10); cyl(P,0,L[1]-.21-top,L[1]-.17-top,0,.075,.09,W2,10); return [top,P]});
   woodM=woodTex(vmat()); add(merge(S),woodM);
-  /* the lanterns themselves: paper that glows, a halo, and a light for the deck around it */
-  LAN.forEach(function(L){
-    var b=add(new THREE.SphereGeometry(.19,16,12),glow(0x58483a),L[0],L[1],L[2]); b.scale.set(1,1.08,1); lanBody.push(b);
+  /* the lanterns themselves: paper that glows, a halo, and a light for the deck around it. Each hangs from the top of its string as one piece, string, caps and paper, so the wind can swing it */
+  LAN.forEach(function(L,k){
+    var top=lanParts[k][0],sw=new THREE.Group(); sw.position.set(L[0],top,L[2]); scene.add(sw); lanSwing.push(sw); sw.add(new THREE.Mesh(merge(lanParts[k][1]),woodM));
+    var b=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),glow(0x58483a)); b.position.set(0,L[1]-top,0); b.scale.set(1,1.08,1); sw.add(b); lanBody.push(b);
     lanHalo.push(halo(0xffa850,2.7,0,L[0],L[1],L[2]));
     var p=new THREE.PointLight(0xffb066,0,7.5,2); p.position.set(L[0],L[1]-.1,L[2]+.5); scene.add(p); lanLight.push(p)});
   /* the lamp inside, and the warmth it puts in the window and the doorway */
@@ -752,7 +844,7 @@ var hammock;
     p.setXYZ(i,x,1.78+2.6*(s-.5)*(s-.5)+.2*w*w*taper,-1.2+w*.44*taper);
     var st=Math.floor(s*9)%2; cl[i*3]=st?.86:.8; cl[i*3+1]=st?.8:.4; cl[i*3+2]=st?.68:.3}
   g.setAttribute('color',new THREE.BufferAttribute(cl,3)); g.computeVertexNormals();
-  hammock=add(g,vmat({side:THREE.DoubleSide}));
+  g.translate(0,-2.43,1.2); hammock=add(g,vmat({side:THREE.DoubleSide}),0,2.43,-1.2);
   var R=[],rc=rgb(.6,.52,.4); R.push(seg(vec(-2.85,2.43,-1.2),vec(-3.26,2.72,-1.2),.014,.014,rc,4)); R.push(seg(vec(.25,2.43,-1.2),vec(.6,2.72,-1.2),.014,.014,rc,4));
   add(merge(R),vmat());
 })();
@@ -800,7 +892,7 @@ TAP.translate(0,-.5,0); UCY.translate(0,.5,0);
 var DEF={hipY:.34,lean:0,twist:0,roll:0,hx:0,hy:0,hz:0,alx:0,alz:.2,arx:0,arz:-.2,llx:0,lrx:0,tl:1.1,ts:0,t2:.3,eye:1};
 function makeOtter(c){
   var o={cur:{},g:new THREE.Group(),yaw:0,turned:false,hl:new THREE.Vector3(),hr:new THREE.Vector3(),hp:new THREE.Vector3()},
-      m={fur:mat(c.fur,{roughness:.92}),furd:mat(c.furd,{roughness:.92}),cream:mat(c.cream,{roughness:.92}),dark:mat(0x221611,{roughness:.45}),scarf:mat(c.scarf,{roughness:1}),hat:mat(0xd6b468,{roughness:1}),shine:glow(0xffffff)};
+      m={fur:mat(c.fur,{roughness:.92}),furd:mat(c.furd,{roughness:.92}),cream:mat(c.cream,{roughness:.92}),dark:mat(0x221611,{roughness:.45}),scarf:mat(c.scarf,{roughness:1}),hat:mat(0xd6b468,{roughness:1}),shine:glow(0xffffff),party:mat(c.party,{roughness:.8}),pom:mat(0xfff2a8,{roughness:.8})};
   function P(par,geo,mt,sx,sy,sz,x,y,z){var s=new THREE.Mesh(geo,mt);s.scale.set(sx,sy,sz);s.position.set(x||0,y||0,z||0);par.add(s);return s}
   function G(par,x,y,z){var g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g}
   /* a long body, a broad flat head with small ears set low at the sides, a wide pale muzzle and a big nose */
@@ -811,7 +903,9 @@ function makeOtter(c){
   [-1,1].forEach(function(s){P(hd,SPH,m.fur,.064,.064,.045,s*.3,.125,-.03);P(hd,SPH,m.furd,.037,.037,.02,s*.31,.13,0);P(hd,SPH,m.cream,.112,.095,.1,s*.095,-.085,.285);
     var e=G(hd,s*.148,.065,.252);P(e,SPH,m.dark,.04,.04,.028);P(e,SPH,m.shine,.013,.013,.01,.011,.016,.024);if(s<0)o.eyeR=e;else o.eyeL=e});
   o.hat=P(hd,new THREE.ConeGeometry(.5,.24,20),m.hat,1,1,1,0,.33,0);
-  o.scarf=G(sp,0,.79,.02); var tor=new THREE.TorusGeometry(.215,.075,8,18); tor.rotateX(Math.PI/2); P(o.scarf,tor,m.scarf,1,1,.95); P(o.scarf,new THREE.BoxGeometry(.13,.3,.05),m.scarf,1,1,1,.13,-.17,.24);
+  /* a small party hat, for the birthday */
+  o.phat=G(hd,.03,.2,0); o.phat.rotation.z=-.14; P(o.phat,new THREE.ConeGeometry(.13,.3,14),m.party,1,1,1,0,.15,0); P(o.phat,SPH,m.pom,.036,.036,.036,0,.31,0); o.phat.visible=false;
+  o.scarf=G(sp,0,.79,.02); var tor=new THREE.TorusGeometry(.215,.075,8,18); tor.rotateX(Math.PI/2); P(o.scarf,tor,m.scarf,1,1,.95); var sb=new THREE.BoxGeometry(.13,.3,.05); sb.translate(0,-.15,0); o.scarfT=P(o.scarf,sb,m.scarf,1,1,1,.13,-.02,.24);
   [-1,1].forEach(function(s){var a=G(sp,s*.28,.75,.03);P(a,TAP,m.fur,.088,.42,.088);P(a,SPH,m.furd,.094,.094,.094,0,-.43,0);var h=G(a,0,-.47,.02);
     var l=G(hips,s*.15,.02,0);P(l,TAP,m.fur,.105,.28,.105);P(l,SPH,m.furd,.105,.06,.165,0,-.29,.07);
     if(s>0){o.armL=a;o.handL=h;o.legL=l}else{o.armR=a;o.handR=h;o.legR=l}});
@@ -840,7 +934,7 @@ function makeDuck(){
   var h=new THREE.Group();h.position.set(0,.92,.32);g.add(h);g.userData.head=h;
   P(h,SPH,w,.165,.155,.165); P(h,SPH,or,.075,.035,.11,0,-.03,.17); [-1,1].forEach(function(s){P(h,SPH,dk,.024,.024,.018,s*.105,.04,.1)});
   g.scale.setScalar(.98); scene.add(g); return g}
-var MO=makeOtter({fur:0x84593a,furd:0x5f3f28,cream:0xecd7b6,scarf:0xd9634a}), FR=makeOtter({fur:0x9b8b7c,furd:0x766a5e,cream:0xf1e8d8,scarf:0x4f7fb5}), DK=makeDuck();
+var MO=makeOtter({fur:0x84593a,furd:0x5f3f28,cream:0xecd7b6,scarf:0xd9634a,party:0x4fb3a8}), FR=makeOtter({fur:0x9b8b7c,furd:0x766a5e,cream:0xf1e8d8,scarf:0x4f7fb5,party:0xf2a23a}), DK=makeDuck();
 
 /* ---------- the things Mochi holds ---------- */
 var PR={}, props=[];
@@ -870,9 +964,68 @@ function show(o,x,y,z){o.visible=true;o.position.set(x,y,z);return o}
 /* three wisps of steam starting at slot i0 */
 function steam(i0,x,y,z,amt){for(var i=0;i<3;i++){var s=PR.steam[i0+i],u=still?.3+i*.2:((T*.3+i/3)%1);s.visible=true;s.position.set(x+Math.sin(u*5+i*2)*.04,y+u*.42,z);var w=.09+u*.2;s.scale.set(w,w*1.3,1);s.material.opacity=(1-u)*Math.min(1,u*6)*.34*(amt==null?1:amt)/Math.sqrt(ENV.e)}}
 
+/* ---------- holiday things: all made once and kept out of sight until their day ---------- */
+var HP={key:null}, EN=25, BN=19;
+(function(){
+  var i,k,x;
+  /* pumpkins by the door. Plain for Thanksgiving; for Halloween each has a face that glows after dark */
+  var PK=[[2.62,.56,.27],[3.08,.66,.19],[3.74,.52,.23]], L=[], F=[];
+  function gourd(r){var g=new THREE.SphereGeometry(r,14,10),p=g.attributes.position;for(var i=0;i<p.count;i++){var a=Math.atan2(p.getZ(i),p.getX(i)),q=1+.07*Math.cos(a*7);p.setXYZ(i,p.getX(i)*q,p.getY(i)*.78,p.getZ(i)*q)}g.computeVertexNormals();return g}
+  function tri(a,b,c,d,e,f){var t=new THREE.BufferGeometry();t.setAttribute('position',new THREE.Float32BufferAttribute([a,b,0,c,d,0,e,f,0],3));return t}
+  HP.pglow=[];
+  PK.forEach(function(P,n){var r=P[2],y=DECK+r*.76,e=r*.2,fz=P[1]+r*1.02;
+    L.push([gourd(r),M(P[0],y,P[1],0,n*1.3,0),rgb(.92*(1-.08*n),.45*(1+.06*n),.1)]); L.push([new THREE.CylinderGeometry(r*.07,r*.1,r*.3,6),M(P[0],y+r*.84,P[1],0,0,.2),rgb(.3,.36,.16)]);
+    [-1,1].forEach(function(s){F.push([tri(s*r*.36-e,r*.08,s*r*.36+e,r*.08,s*r*.36,r*.08+e*1.5),M(P[0],y,fz-r*.07),WHITE])});
+    F.push([tri(-r*.5,-r*.14,r*.5,-r*.14,0,-r*.44),M(P[0],y,fz),WHITE]);
+    HP.pglow.push(halo(0xffa040,r*4.2,0,P[0],y,fz+.02))});
+  HP.pump=add(merge(L),vmat({roughness:.8})); HP.faceM=glow(0x1a0c04,{side:THREE.DoubleSide}); HP.face=add(merge(F),HP.faceM);
+  /* a menorah on the window ledge: eight branches, and the taller helper candle in the middle */
+  var MX=3.86,MY=2,MZ=.27,BR=rgb(.82,.64,.26),ML=[];
+  ML.push([new THREE.BoxGeometry(.22,.025,.09),M(MX,MY+.0125,MZ),BR]); ML.push([new THREE.CylinderGeometry(.014,.02,.14,6),M(MX,MY+.095,MZ),BR]); ML.push([new THREE.BoxGeometry(.56,.022,.03),M(MX,MY+.165,MZ),BR]);
+  HP.cand=[]; HP.flame=[];
+  for(i=0;i<9;i++){x=MX+(i-4)*.064;var up=i===4?.05:0;
+    ML.push([new THREE.CylinderGeometry(.012,.012,.03+up,6),M(x,MY+.19+up/2,MZ),BR]);
+    HP.cand.push(add(new THREE.CylinderGeometry(.009,.009,.085,6),mat(i%2?0xf4f6ff:0x6f9be8,{roughness:.6}),x,MY+.205+up+.0425,MZ));
+    HP.flame.push(halo(0xffc670,.15,0,x,MY+.205+up+.11,MZ))}
+  HP.men=add(merge(ML),vmat({roughness:.5,metalness:.35}));
+  /* a wreath on the wall between the door and the window */
+  var WL=[],GR=rgb(.13,.36,.19),RD=rgb(.75,.14,.12),wx=2.8,wy=2.36,wz=.265;
+  WL.push([new THREE.TorusGeometry(.2,.065,7,18),M(wx,wy,wz),GR]);
+  for(i=0;i<5;i++){var a=i/5*6.28+.5;WL.push([new THREE.SphereGeometry(.028,6,5),M(wx+Math.cos(a)*.2,wy+Math.sin(a)*.2,wz+.06),RD])}
+  WL.push([new THREE.BoxGeometry(.16,.07,.03),M(wx,wy-.2,wz+.07),RD]); WL.push([new THREE.BoxGeometry(.05,.14,.03),M(wx-.04,wy-.29,wz+.07,0,0,-.25),RD]); WL.push([new THREE.BoxGeometry(.05,.14,.03),M(wx+.04,wy-.29,wz+.07,0,0,.25),RD]);
+  HP.wreath=add(merge(WL),vmat());
+  /* a cord in swags along the front of the roof, for a string of lights or a row of pennants */
+  function eave(f){var u=(f*6)%1;return [-3.3+9.7*f,3.36-.1*Math.sin(Math.PI*u),1.08]}
+  var cp=[];for(i=0;i<=72;i++){var q=eave(i/72);cp.push(q[0],q[1],q[2])}
+  var cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));HP.cord=new THREE.Line(cg,new THREE.LineBasicMaterial({color:0x3a2c22}));HP.cord.frustumCulled=false;scene.add(HP.cord);
+  HP.bulb=inst(new THREE.SphereGeometry(.045,8,6),glow(0xffffff),EN); for(i=0;i<EN;i++){q=eave((i+.5)/EN);put(HP.bulb,q[0],q[1]-.04,q[2])}
+  var pg=tri(-.11,0,.11,0,0,-.27);pg.computeVertexNormals(); HP.bunt=inst(pg,mat(0xffffff,{side:THREE.DoubleSide,roughness:.9}),BN); HP.bp=[]; for(i=0;i<BN;i++){q=eave((i+.5)/BN);HP.bp.push(q);put(HP.bunt,q[0],q[1],q[2])}
+  /* a birthday cake with one candle, and a pie for Thanksgiving, on the tea table */
+  var CK=[],cx=-2.24,cy=1.68,cz=1.1;
+  cyl(CK,cx,cy,cy+.1,cz,.14,.14,rgb(1,.95,.86),16); cyl(CK,cx,cy+.1,cy+.125,cz,.145,.145,rgb(1,.62,.72),16); cyl(CK,cx,cy+.125,cy+.2,cz,.009,.009,rgb(.45,.65,.95),5);
+  HP.cake=add(merge(CK),vmat()); HP.cflame=halo(0xffc670,.16,0,cx,cy+.225,cz);
+  var PI=[]; cyl(PI,cx,cy,cy+.03,cz,.15,.17,rgb(.78,.6,.36),16); cyl(PI,cx,cy+.03,cy+.046,cz,.14,.14,rgb(.8,.42,.14),16); HP.pie=add(merge(PI),vmat());
+  /* three balloons tied to the lantern post at the end of the deck */
+  HP.ball=new THREE.Group(); HP.ball.position.set(-6.78,3.08,.3); scene.add(HP.ball);
+  [[-.28,1,.02,0xff8a7a],[.08,1.28,-.04,0x7ac8ff],[.34,.92,.06,0xffd56b]].forEach(function(b){
+    var s=new THREE.Mesh(SPH,mat(b[3],{roughness:.35}));s.scale.set(.19,.23,.19);s.position.set(b[0],b[1],b[2]);HP.ball.add(s);
+    HP.ball.add(new THREE.Mesh(merge([seg(vec(0,0,0),vec(b[0],b[1]-.22,b[2]),.004,.004,rgb(.85,.85,.85),4)]),vmat()))});
+  /* a few bats for Halloween night */
+  HP.bats=[]; var bm=new THREE.MeshBasicMaterial({color:0x15131f,side:THREE.DoubleSide,fog:false});
+  for(k=0;k<4;k++){var bg=new THREE.Group(),wg=[];[-1,1].forEach(function(s){var w=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.1,0,0,.13,s*.52,0,-.03],3)),bm);bg.add(w);wg.push(w)});
+    bg.userData={w:wg,p:k*1.7,v:.8+.25*k};bg.visible=false;scene.add(bg);HP.bats.push(bg)}
+  /* fireworks over the far shore: four soft bursts at most, each a few dozen sparks */
+  var FB=4,FP=40,n=FB*FP,fpos=new Float32Array(n*3),fg=new THREE.BufferGeometry(); HP.fd=new Float32Array(n*3); HP.FP=FP;
+  for(i=0;i<n;i++){var th=Math.random()*6.283,ph=Math.acos(Math.random()*2-1),sp=.6+Math.random()*.4;HP.fd[i*3]=Math.sin(ph)*Math.cos(th)*sp;HP.fd[i*3+1]=Math.cos(ph)*sp;HP.fd[i*3+2]=Math.sin(ph)*Math.sin(th)*sp*.3;fpos[i*3+1]=-99}
+  fg.setAttribute('position',new THREE.BufferAttribute(fpos,3)); fg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  HP.fx=new THREE.Points(fg,new THREE.PointsMaterial({map:haloTex,size:6,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); HP.fx.frustumCulled=false; HP.fx.visible=false; scene.add(HP.fx);
+  HP.burst=[]; for(k=0;k<FB;k++)HP.burst.push({t:-1,x:0,y:0,z:0,r:7,c:[1,1,1]});
+  [HP.pump,HP.face,HP.men,HP.wreath,HP.cord,HP.bulb,HP.bunt,HP.cake,HP.cflame,HP.pie,HP.ball].concat(HP.cand,HP.flame,HP.pglow).forEach(function(o){o.visible=false});
+})();
+
 /* ---------- where each task happens, and how Mochi walks between them ---------- */
 var ZL=1.75, SPOT={wake:[-4.6,1.3],fish:[7.3,1.15],fish2:[7.3,1.15],tea:[-1.6,.9],tea2:[-1.6,.9],lunch:[-1.6,.9],dine:[-1.6,.9],rainwatch:[-1.6,.9],teaf:[-1.6,.9],dinef:[-1.6,.9],garden:[-8.75,-.55],draw:[-9.46,2.66],
-  row:[1,2],swim:[1,2],float:[1,2],sweep:[-3.3,1.4],mend:[-4.22,.5],cook:[4.1,-.75,1],storm:[4.3,-.6,1],readin:[4.3,-.6,1],read:[5.45,1.25],stargaze:[-4.33,1.23],sleep:[-1.3,.15],nap:[-1.3,.15]},
+  row:[1,2],swim:[1,2],float:[1,2],sweep:[-3.3,1.4],mend:[-4.22,.5],cook:[4.1,-.75,1],storm:[4.3,-.6,1],readin:[4.3,-.6,1],read:[5.45,1.25],stargaze:[-4.33,1.23],sleep:[-1.3,.15],nap:[-1.3,.15],windhold:[-5.2,1.35],fireworks:[-4.6,1.3],nyeve:[-1.6,.9]},
   LSPOT=[[-5.85,.95],[-.9,1.45],[2.25,1.45],[6.4,1]], INSIDE={cook:1,storm:1,readin:1}, HAMMOCK={sleep:1,nap:1}, AFLOAT={row:1,float:1,swim:1};
 function lanIdx(a,m,set){for(var k=0;k<3;k++)if(lanternOn(k,m,set)===(a==='lightsout'))break;return k}
 function spotOf(a,m,set){return a==='lanterns'||a==='lightsout'?LSPOT[lanIdx(a,m,set)]:(SPOT[a]||SPOT.tea)}
@@ -883,32 +1036,58 @@ function route(fx,fz,to){
   if(fzn===2)P.push([1.7,-.6],[1.7,ZL]); else if(fzn===1)P.push([-8.8,1.6],[-7,ZL]); else P.push([fx,ZL]);
   if(tz===2)P.push([1.7,ZL],[1.7,-.6]); else if(tz===1)P.push([-7,ZL],[-8.8,1.6]); else P.push([to[0],ZL]);
   P.push([to[0],to[1]]);return P}
-var O={x:-1.6,z:.9,dir:0,act:'',goal:'',walking:false,path:[],tgt:null,lastM:-99,m:0,rise:400,set:1010,since:0,bite:0,ripT:0,dive:false};
+var O={x:-1.6,z:.9,dir:0,act:'',goal:'',walking:false,path:[],tgt:null,lastM:-99,m:0,rise:400,set:1010,since:0,bite:0,ripT:0,dive:false,wave:0,wb:0,wt:0,toff:0}, FW={wave:0,wb:0,wt:0}, WINDY=false, HSW=0, DAY0=0;
 function stepOtter(dt,m,st){
-  var a=activityAt(m,st.rise,st.set,st.plan),jump=O.act===''||Math.abs(m-O.lastM)>3||still,tg=spotOf(a,m,st.set); O.lastM=m;O.m=m;O.rise=st.rise;O.set=st.set;
+  var a=activityAt(m,st.rise,st.set,st.plan),gap=Math.abs(m-O.lastM),jump=O.act===''||(gap>3&&!(O.lastM>1436&&m<4))||still,tg=spotOf(a,m,st.set); O.lastM=m;O.m=m;O.rise=st.rise;O.set=st.set;
   if(a!==O.goal){O.goal=a;caption();O.tgt=null}
   if(jump){O.x=tg[0];O.z=tg[1];O.path=[];O.tgt=tg;O.walking=false;if(O.act!==a){O.act=a;O.since=0}}
   else{
     if(O.tgt!==tg){O.tgt=tg;O.path=O.act===a&&Math.hypot(tg[0]-O.x,tg[1]-O.z)<.05?[]:route(O.x,O.z,tg)}
-    if(O.path.length){var w=O.path[0],dx=w[0]-O.x,dz=w[1]-O.z,d=Math.hypot(dx,dz),sp=1.35*dt;O.walking=true;
+    if(O.path.length){var w=O.path[0],dx=w[0]-O.x,dz=w[1]-O.z,d=Math.hypot(dx,dz),sp=1.35*dt*(1-O.wb);O.walking=true;
       if(d<=sp){O.x=w[0];O.z=w[1];O.path.shift()}else{O.x+=dx/d*sp;O.z+=dz/d*sp;O.dir=Math.atan2(dx,dz)}}
     else{O.walking=false;if(O.act!==a){O.act=a;O.since=0;if(AFLOAT[a]&&snd()){if(a==='row'){AU.tok(panAt(1));AU.hit('paddle',panAt(1),.2)}else AU.hit('splash',panAt(1),.55)}}}
   }
   O.since+=dt; return jump}
 
+/* ---------- hello: a raised arm going side to side, a look over at whoever waved, and bright eyes. side says which arm: 1 the right, -1 the left ---------- */
+function greet(J,S,mode,x,z,yaw,side){
+  var w=S.wb,wo=still?0:Math.sin(S.wt*11),ax=side>0?'arx':'alx',az=side>0?'arz':'alz',d=function(key){return J[key]===undefined?DEF[key]:J[key]};
+  J[ax]=lerp(d(ax),mode===1?-1.5:-2.72,w); J[az]=lerp(d(az),side>0?-.62+.38*wo:.62-.38*wo,w); J.hz=lerp(d('hz'),.13*side,w); J.eye=lerp(d('eye'),mode===1?.5:1,w);
+  if(!mode){var cy=Math.atan2(camera.position.x-x,camera.position.z-z),dy=cy-yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));var tw=clamp(dy*.4,-.6,.6);
+    J.twist=d('twist')+tw*w; J.hy=lerp(d('hy'),clamp(dy-tw,-1.15,1.15),w); J.hx=lerp(d('hx'),-.06,w)}
+}
+function hello(o,S){
+  if(S.wave>0||(o===MO&&O.act==='swim'&&O.dive))return;
+  S.wave=2.9; S.wt=0; if(snd())AU.chirp(panAt(o.g.position.x)); if(o===MO)caption()}
+/* is the pointer on this figure? Measured on the screen along the line from its feet to its head, with room for a fingertip */
+var PT=new THREE.Vector3();
+function onFigure(o,cx,cy){
+  if(!o.g.visible)return false; var r=cv.getBoundingClientRect(),w=r.width,h=r.height;
+  PT.copy(o.hp).project(camera); if(PT.z>1)return false; var hx=(PT.x*.5+.5)*w,hy=(.5-PT.y*.5)*h;
+  o.g.getWorldPosition(PT).project(camera); var fx=(PT.x*.5+.5)*w,fy=(.5-PT.y*.5)*h,dx=hx-fx,dy=hy-fy,l2=dx*dx+dy*dy||1,
+      t=clamp(((cx-fx)*dx+(cy-fy)*dy)/l2,-.15,1.3),px=fx+dx*t-cx,py=fy+dy*t-cy;
+  return Math.sqrt(px*px+py*py)<Math.max(LOW?30:20,Math.sqrt(l2)*.45)}
+function figureAt(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  return !(INSIDE[O.act]&&!O.walking)&&onFigure(MO,x,y)?1:onFigure(FR,x,y)?2:0}
+cv.addEventListener('click',function(e){var f=figureAt(e);if(f===1)hello(MO,O);else if(f===2)hello(FR,FW)});
+var hoverT=0; cv.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var n=performance.now();if(n-hoverT<90)return;hoverT=n;cv.style.cursor=figureAt(e)?'pointer':''});
+
 /* ---------- Mochi doing whatever the hour calls for ---------- */
 function mochiPose(dt,jump){
-  var a=O.act,t=T,k=jump?1:1-Math.exp(-dt*9),x=O.x,z=O.z,y=gy(x,z),yaw=O.dir,J={},mode=0,hx=0,hz=0,pitch=0,after=null,wet=WS.rain>.15,cold=WX.ok&&WX.temp!=null&&WX.temp<52,s,u,q,L;
+  /* a wave takes a moment: whatever he was doing slows to a stop while he says hello, then picks up where it left off */
+  if(O.wave>0){O.wave-=dt;O.wt+=dt;if(O.wave<=0){O.wave=0;caption()}}
+  O.wb+=((O.wave>.35?1:0)-O.wb)*(jump?1:1-Math.exp(-dt*7)); O.toff+=dt*O.wb;
+  var a=O.act,t=T-O.toff,k=jump?1:1-Math.exp(-dt*9),x=O.x,z=O.z,y=gy(x,z),yaw=O.dir,J={},mode=0,hx=0,hz=0,pitch=0,after=null,wet=WS.rain>.15,cold=WX.ok&&WX.temp!=null&&WX.temp<52,s,u,q,L;
   for(var i=0;i<props.length;i++)props[i].visible=false;
-  MO.hat.visible=wet&&!AFLOAT[a]; MO.scarf.visible=cold&&!AFLOAT[a]&&!HAMMOCK[a];
-  if(O.walking){s=Math.sin(t*9);J={llx:s*.6,lrx:-s*.6,alx:-s*.5,arx:s*.5,lean:.08,ts:s*.25,hipY:.34+Math.abs(s)*.025}}
+  MO.hat.visible=(wet||a==='windhold')&&!AFLOAT[a]; MO.scarf.visible=(cold||WINDY)&&!AFLOAT[a]&&!HAMMOCK[a]; MO.scarfT.rotation.z=still?0:ENV.gn*(.8+.35*Math.sin(T*9))+.04*Math.sin(T*2.1); MO.phat.visible=!!HOL.bday&&!MO.hat.visible&&!AFLOAT[a];
+  if(O.walking){s=Math.sin(t*9)*(1-O.wb);J={llx:s*.6,lrx:-s*.6,alx:-s*.5,arx:s*.5,lean:.08,ts:s*.25,hipY:.34+Math.abs(s)*.025}}
   else if(a==='wake'){s=Math.sin(t*.9);yaw=.3;J={alx:-2.7+s*.1,arx:-2.75-s*.1,alz:.5,arz:-.5,lean:-.12+s*.05,hx:-.3,eye:.3+.3*Math.max(0,s),hipY:.35+.015*s,tl:1.3}}
   else if(a==='fish'||a==='fish2'){var bite=still?0:(Math.sin(t*.55)>.96?1:0);yaw=1.07;s=Math.sin(t*1.3);
     J={hipY:.14,llx:-.6+s*.2,lrx:-.6-s*.2,alx:-1.15-bite*.3,arx:-1.15-bite*.3,alz:-.28,arz:.28,lean:.1-bite*.2,tl:1.55,t2:.05,hx:-.05};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);VA.set(HM.x+1.75,HM.y+1.25+bite*.2,HM.z+.8);stick(PR.rod,HM,VA,.016);
       VB.set(VA.x+.45+Math.sin(t*.8)*.05,.03+Math.sin(t*1.9)*.012-bite*.07,VA.z+.3);stick(PR.line,VA,VB,.004);show(PR.bob,VB.x,VB.y,VB.z);
       if(bite&&!O.bite){ripple(VB.x,VB.z);if(snd())AU.hit('plop',panAt(VB.x),.3)}O.bite=bite}}
-  else if(a==='tea'||a==='tea2'||a==='rainwatch'||a==='teaf'){u=still?0:ss(.7,1,Math.sin(t*.5));yaw=-1.07;
+  else if(a==='tea'||a==='tea2'||a==='rainwatch'||a==='teaf'||a==='nyeve'){u=still?0:ss(.7,1,Math.sin(t*.5));yaw=-1.07;
     J={hipY:.54,llx:-1.2,lrx:-1.2,alx:lerp(-.95,-2,u),alz:lerp(-.3,-.75,u),arx:-.45,arz:.1,hx:-.22*u-(a==='rainwatch'?.12:0),hy:a==='rainwatch'?.5:0,tl:1.35};
     after=function(){show(PR.cup,MO.hl.x,MO.hl.y-.02,MO.hl.z);if(u<.3)steam(0,MO.hl.x,MO.hl.y+.1,MO.hl.z);steam(3,-2.3,1.92,.82)}}
   else if(a==='lunch'||a==='dine'||a==='dinef'){u=still?0:ss(.5,1,Math.sin(t*1.1));yaw=-1.07;
@@ -934,9 +1113,12 @@ function mochiPose(dt,jump){
   else if(a==='storm'){yaw=0;J={alx:-1.3,arx:-1.3,alz:-.2,arz:.2,hy:Math.sin(t*.4)*.35,hx:-.1-flash*.3,lean:.1}}
   else if(a==='readin'){yaw=.25;J={alx:-1.5,arx:-1.5,alz:-.4,arz:.4,hx:.42};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);show(PR.book,HM.x,HM.y+.04,HM.z).rotation.set(-.85,.25,0,'YXZ')}}
-  else if(a==='sleep'||a==='nap'){mode=1;hx=-1;x=-.5;y=2.06+(still?0:Math.sin(t*1.1)*.012);z=-1.2;k=1;
+  else if(a==='sleep'||a==='nap'){mode=1;hx=-1;x=-.5;y=2.43-.37*Math.cos(HSW)+(still?0:Math.sin(t*1.1)*.012);z=-1.2-.37*Math.sin(HSW);k=1;
     J={eye:.07,alx:-.55,arx:-.55,alz:-.55,arz:.55,tl:.5,ts:Math.sin(t*.5)*.12,t2:.2,llx:-.15,lrx:.1,hx:-.15,hz:.25};
     after=function(){for(var n=0;n<3;n++){var w=still?.2+n*.25:((t*.28+n/3)%1),zs=.2+w*.2;show(PR.zzz[n],MO.hp.x-.25-w*.45+Math.sin(w*6)*.06,MO.hp.y+.35+w*.95,MO.hp.z+.2).scale.set(zs,zs,1);PR.zzz[n].material.opacity=(1-w)*Math.min(1,w*5)*.9/Math.sqrt(ENV.e)}}}
+  else if(a==='fireworks'){s=still?0:Math.sin(t*1.1);yaw=2.8;J={lean:-.16,hx:-.5+.06*s,alx:-.2,arx:-.2,tl:1.25,ts:Math.sin(t*.9)*.3}}   /* head back, looking up over the far shore */
+  else if(a==='windhold'){s=still?0:Math.sin(t*2.3);u=ENV.gn;yaw=.3;   /* one paw on his hat, leaning into it, scarf and tail streaming */
+    J={arx:-2.62,arz:-.32,alx:-.35,alz:.75+.15*s,roll:.08+.17*u+.03*s,lean:.1,hx:.1,hz:-.1,tl:1.2,ts:.75+.25*Math.sin(t*6),llx:.14,lrx:-.1,hipY:.33}}
   else if(a==='row'){u=t*.11;x=1.5+6.2*Math.sin(u);z=6.5+1.5*Math.sin(2*u+1);var vx=Math.cos(u)*6.2,vz=3*Math.cos(2*u+1);s=still?0:Math.sin(t*2);y=-.04;k=1;
     boatT.position.set(x,.24+(still?0:Math.sin(t*1.3)*.02),z);boatT.rotation.set(0,Math.atan2(-vz,vx),s*.02);yaw=Math.atan2(-vx,-vz);MO.turned=false;
     J={hipY:.25,llx:-1.4,lrx:-1.4,alx:-1.25+.35*s,arx:-1.25+.35*s,alz:.25,arz:-.25,lean:-.1+.16*s,tl:1.5};
@@ -947,31 +1129,40 @@ function mochiPose(dt,jump){
     if(dv){var w2=(cyc-10)/2.4;y-=1.05*Math.sin(w2*Math.PI);pitch-=.9*Math.sin(w2*Math.PI*2)}
     if(dv!==O.dive){O.dive=dv;ripple(sx2,sz2);ripple(sx2,sz2,.25);if(snd())AU.hit('splash',panAt(sx2),dv?.45:.3,dv?1:1.12)}
     J={hx:-1.15,alx:-2.7+Math.sin(t*5)*.45,arx:-2.7-Math.sin(t*5)*.45,alz:.3,arz:-.3,llx:Math.sin(t*6)*.4,lrx:-Math.sin(t*6)*.4,tl:.12,t2:.05,ts:Math.sin(t*5)*.35};
+    /* hailed in the water, he comes upright, treads water and waves */
+    if(O.wb>.01&&!dv){u=O.wb;pitch=lerp(pitch,1.3,u);hx=lerp(hx,0,u);hz=lerp(hz,1,u);y=lerp(y,-1.02,u);J.hx=lerp(-1.15,-.12,u);J.alx=lerp(J.alx,-.9+.3*Math.sin(T*4),u);J.alz=lerp(.3,.7,u);J.llx=lerp(J.llx,Math.sin(T*5)*.35,u);J.lrx=-J.llx;J.tl=lerp(.12,.9,u)}
     O.ripT-=dt;if(O.ripT<=0&&!dv){O.ripT=.55;ripple(sx2,sz2);O.strk=!O.strk;if(O.strk&&snd())AU.hit('paddle',panAt(sx2),.14,1.1)}}
   else if(a==='float'){mode=1;hx=-.94;hz=.34+(still?0:.12*Math.sin(t*.13));x=3.4+(still?0:1.2*Math.sin(t*.07));z=6.3;y=.1+(still?0:.025*Math.sin(t*.9));k=1;
     J={eye:.3,alx:-.9,arx:-.9,alz:-.62,arz:.62,llx:-.25+Math.sin(t*.8)*.1,lrx:-.25-Math.sin(t*.8)*.1,tl:.3,ts:Math.sin(t*1.1)*.3,hx:.25};
     after=function(){HM.copy(MO.hl).add(MO.hr).multiplyScalar(.5);show(PR.cup,HM.x,HM.y,HM.z);steam(0,HM.x,HM.y+.12,HM.z)};
     O.ripT-=dt;if(O.ripT<=0){O.ripT=2.4;ripple(x-.6,z+.2);if(snd())AU.hit('paddle',panAt(x),.09,.8)}}
   if(O.walking||!(AFLOAT[a]||HAMMOCK[a]))pitch=0;
-  drive(MO,x,y,z,yaw,J,k,O.walking?0:mode,hx,hz,pitch); if(after&&!O.walking)after();
+  var md=O.walking?0:mode; if(O.wb>.01)greet(J,O,md,x,z,yaw,1);
+  /* while one paw is busy waving, whatever took two paws is held in the other */
+  drive(MO,x,y,z,yaw,J,k,md,hx,hz,pitch); if(after&&!O.walking){if(O.wb>.01)MO.hr.lerp(MO.hl,O.wb);after()}
   /* grass leans away from his feet when he is in the garden */
   if(x<-7.4&&!mode)uP.value.set(x,y,z);else uP.value.set(999,0,999);
 }
 
 /* ---------- friends, boats and the things that come out for one task ---------- */
 function company(dt,jump){
-  var g=O.goal,fr=g==='teaf'||g==='dinef',t=T,k=jump?1:1-Math.exp(-dt*9),bob=still?0:Math.sin(t*1.1)*.018;
+  var g=O.goal,fr=g==='teaf'||g==='dinef',t=T,k=jump?1:1-Math.exp(-dt*9),bob=still?0:Math.sin(t*1.1)*.018*(1+2.5*ENV.gn);
+  if(FW.wave>0){FW.wave-=dt;FW.wt+=dt;if(FW.wave<0)FW.wave=0} FW.wb+=((FW.wave>.35?1:0)-FW.wb)*(jump?1:1-Math.exp(-dt*7));
+  /* the hammock stirs in a breeze and swings in a gale */
+  HSW=still?0:(.012+.17*ENV.gn)*Math.sin(T*1.25)+.03*ENV.gn*Math.sin(T*2.9); hammock.rotation.x=HSW;
   FR.g.visible=DK.visible=boatR.visible=fr;
   if(fr){var u=still?0:ss(.7,1,Math.sin(t*.5+2.4)),ch=still?0:Math.max(0,Math.sin(t*2.3))*(Math.sin(t*.37)>0?1:0);
-    FR.hat.visible=WS.rain>.15;
-    drive(FR,-3.2,DECK,.9,1.07,{hipY:.54,llx:-1.2,lrx:-1.2,arx:lerp(-.95,-2,u),arz:lerp(.3,.75,u),alx:-.45,alz:-.1,hx:-.22*u+ch*.06,hy:ch*.15,tl:1.35},k);
+    FR.hat.visible=WS.rain>.15; FR.phat.visible=!!HOL.bday&&!FR.hat.visible;
+    var FJ={hipY:.54,llx:-1.2,lrx:-1.2,arx:lerp(-.95,-2,u),arz:lerp(.3,.75,u),alx:-.45,alz:-.1,hx:-.22*u+ch*.06,hy:ch*.15,tl:1.35};
+    if(FW.wb>.01)greet(FJ,FW,0,-3.2,.9,1.07,-1);
+    drive(FR,-3.2,DECK,.9,1.07,FJ,k);
     show(PR.cup2,FR.hr.x,FR.hr.y-.02,FR.hr.z); if(u<.3)steam(6,FR.hr.x,FR.hr.y+.1,FR.hr.z);
     DK.position.set(-4.2,DECK,1.25);DK.rotation.y=1.2;DK.userData.head.rotation.x=still?0:Math.sin(t*2.1)*.14;
-    boatR.position.set(-.6,.24+bob,3.25);boatR.rotation.set(0,-.1,still?0:Math.sin(t*.9)*.02)}
+    boatR.position.set(-.6,.24+bob,3.25);boatR.rotation.set(0,-.1,still?0:Math.sin(t*.9)*.02*(1+3*ENV.gn))}
   trestles.visible=g==='mend'; scope.visible=g==='stargaze'; easel.visible=g==='draw'; cushion.visible=g==='read';
   var rowing=O.act==='row'&&!O.walking; oars[0].visible=oars[1].visible=rowing;
   if(g==='mend'){boatT.position.set(-5.3,1.62,.5);boatT.rotation.set(Math.PI,Math.PI/2,0)}
-  else if(!rowing){boatT.position.set(3.2,.24-bob,3.25);boatT.rotation.set(0,.07,still?0:Math.sin(t*.8+1)*.02)}
+  else if(!rowing){boatT.position.set(3.2,.24-bob,3.25);boatT.rotation.set(0,.07,still?0:Math.sin(t*.8+1)*.02*(1+3*ENV.gn))}
 }
 
 shadows();
@@ -1020,15 +1211,15 @@ function relight(){
   for(n=0;n<mist.length;n++)mist[n].material.color.copy(mixLit(mist[n].userData.a,0));
   groundLight();
 }
-function insideLit(){return !!INSIDE[O.act]||(O.m>=O.set-10&&O.m<1322)}
+function insideLit(){return !!INSIDE[O.act]||(O.m>=O.set-10&&O.m<1322)||(HOL.nye&&O.m>=1322)||(HOL.ny1&&O.m<14)}
 function stoveOn(){return O.act==='cook'||O.act==='storm'||O.act==='readin'||O.act==='tea'||O.act==='dine'||O.act==='dinef'||(WX.ok&&WX.temp!=null&&WX.temp<52&&O.act!=='sleep')}
 function applyEnv(dt,ms){
   astro(ms);
-  var W=WX.ok?WX:CLEAR, k=envInit?1-Math.exp(-dt*.6):1;
+  var W=TRY?TRYW[TRY]:WX.ok?WX:CLEAR, k=envInit?1-Math.exp(-dt*.6):1;
   WS.cov+=(W.cov-WS.cov)*k;WS.rain+=(W.rain-WS.rain)*k;WS.fog+=(W.fog-WS.fog)*k;WS.wind+=(W.wind-WS.wind)*k;WS.snow=W.snow;WS.th=W.th;
   var cov=WS.cov, covH=ss(.45,1,cov), rain=Math.min(1,WS.rain), fog=Math.min(1,WS.fog), day=ENV.dayF, night=ENV.nightF, lowS=ss(22,2,ENV.sa), dusk=ENV.dusk*(1-.7*covH)*(1-fog);
   /* lightning in a thunderstorm */
-  if(WS.th>.5&&!still){flashT-=dt;if(flashT<=0){flashT=5+Math.random()*14;flash=1;if(snd())AU.thunder(.3+Math.random()*1.5)}}
+  if(WS.th>.5&&!still){flashT-=dt;if(flashT<=0){var far=Math.random();flashT=5+Math.random()*14;flash=1-.55*far;if(snd())AU.thunder(.25+far*2.8,1-far)}}
   flash=flash>.003?flash*Math.exp(-dt*6):0;
   /* exposure: 1 at night, about 3 on a clear day, lower under heavy cloud or rain */
   var e0=1+2*day*(1-.3*covH-.18*rain);
@@ -1041,13 +1232,13 @@ function applyEnv(dt,ms){
   SU.top.value.setRGB(SK[0],SK[1],SK[2]); SU.hor.value.setRGB(SK[3],SK[4],SK[5]); SU.gnd.value.setRGB(SK[3]*(1-.5*day),SK[4]*(1-.4*day),SK[5]*(1-.55*day));
   scene.fog.color.setRGB(SK[3]*(.42+.58*day),SK[4]*(.41+.59*day),SK[5]*(.505+.495*day));
   scene.fog.density=(.0125-.006*day)*(1+rain*.5+covH*.25)+fog*.026;
-  for(var h=0;h<hills.length;h++){var hf=.3+.2*h;hills[h].material.color.setRGB(lerp(lerp(.03,.15,day),SK[3],hf),lerp(lerp(.05,.24,day),SK[4],hf),lerp(lerp(.1,.2,day),SK[5],hf))}
+  for(var h=0;h<hills.length;h++){var hf=.3+.2*h;hills[h].material.color.setRGB(lerp(lerp(.03,SEAS.hill[0],day),SK[3],hf),lerp(lerp(.05,SEAS.hill[1],day),SK[4],hf),lerp(lerp(.1,SEAS.hill[2],day),SK[5],hf))}
   /* the sun, the dusk glow, the aurora and the clouds */
   visDir(ENV.saz,ENV.sa,sunV); visDir(ENV.maz,ENV.ma,moonV);
   var sunI=ss(-1.5,1,ENV.sa)*(1-.85*covH)*(1-.8*fog);
   SU.sunD.value.copy(sunV); SU.sunC.value.setRGB(sunI,sunI*(.96-.38*lowS),sunI*(.86-.6*lowS)); SU.glowC.value.setRGB(.9*dusk,.4*dusk,.15*dusk);
   SU.uAur.value=.65*night*(1-.85*cov)*(1-fog); SU.uCov.value=cov; SU.uFlash.value=flash;
-  if(!still)SU.uOff.value.x+=dt*.011*ENV.windK;
+  if(!still)SU.uOff.value.x+=dt*.011*(ENV.windK+2*ENV.gn);
   var cd=1-.22*covH-.3*rain, mn=ENV.mf*(1-day), dw=dusk*.75;
   SU.cloudA.value.setRGB(lerp(lerp(.085+.1*mn,.98*cd,day),1,dw),lerp(lerp(.1+.11*mn,.98*cd,day),.66,dw),lerp(lerp(.17+.13*mn,cd,day),.46,dw));
   SU.cloudB.value.setRGB(lerp(lerp(.03,.6*cd,day),.42,dw*.6),lerp(lerp(.04,.64*cd,day),.32,dw*.6),lerp(lerp(.075,.72*cd,day),.42,dw*.6));
@@ -1069,13 +1260,20 @@ function applyEnv(dt,ms){
   /* the moon is lit from the side the sun is on, by exactly as much as tonight's phase */
   var ci=2*ENV.frac-1, si=Math.sqrt(Math.max(0,1-ci*ci)); VA.copy(sunV).addScaledVector(moonV,-sunV.dot(moonV)); if(VA.lengthSq()<1e-6)VA.set(1,0,0); VA.normalize();
   moonU.sunD.value.copy(moonV).multiplyScalar(-ci).addScaledVector(VA,si);
-  moon.visible=ENV.ma>-1.5; moonU.dim.value=(1-.5*day)*(1-.8*covH)*(1-.8*fog);
+  moon.visible=ENV.ma>-1.5; moon.scale.setScalar(384400/ENV.mk); moonU.dim.value=(1-.5*day)*(1-.8*covH)*(1-.8*fog);
   moonHalo.visible=moon.visible; moonHalo.material.opacity=.45*ENV.frac*(1-day)*(1-.7*covH)*(1-fog);
-  var fly=ss(1,-6,ENV.sa)*(1-rain); flies.visible=fly>.02; flies.material.opacity=.95*fly;
-  treeHalo.material.opacity=.14*ENV.lampF; treeLight.intensity=1.2*(.12+.88*ENV.lampF)/e0;
+  var fly=ss(1,-6,ENV.sa)*(1-rain)*(1-.85*ENV.gust); flies.visible=fly>.02; flies.material.opacity=.95*fly;
+  treeHalo.material.opacity=.14*ENV.lampF*SEAS.glowI; treeLight.intensity=1.2*(.12+.88*ENV.lampF)*SEAS.glowI/e0;
   if(pondC)pondC.setRGB(.039+.051*day,.094+.126*day,.188+.062*day);
   if(leafMat)leafMat.color.setRGB(1+.15*day,1,1-.45*day);
-  ENV.windK=Math.min(2.6,.55+.45*WS.wind/8); uW.value=ENV.windK;
+  /* wind: how hard it is blowing, and whether the weather service has a wind advisory out. gust is how windy the hour is; in an advisory the gusts come in waves, and gn is how hard it is blowing this second */
+  if(ADV.lv&&ADV.end&&Date.now()>ADV.end)ADV={lv:0};
+  var adv=TRY?(TRY==='wind'?1:0):ADV.lv, effW=Math.max(WS.wind,adv===2?34:adv===1?25:0), gT=Math.max(ss(15,38,WS.wind),adv===2?1:adv===1?.72:0);
+  ENV.gust+=(gT-ENV.gust)*(envInit?1-Math.exp(-dt*.5):1); if(ENV.gust>.6)WINDY=true; else if(ENV.gust<.45)WINDY=false;
+  ENV.gn=ENV.gust*(still?.5:clamp(.55+.32*Math.sin(windT*.31)+.18*Math.sin(windT*.83+1.7),0,1));
+  ENV.windK=Math.min(2.6,.55+.45*effW/8); uW.value=Math.min(3.1,ENV.windK*(1+.9*ENV.gn)); uG.value.set(still?0:.0005*ENV.windK+.0035*ENV.gn,.0045*ENV.gn);
+  /* how busy the sky is with meteors: a shower night, dimmed by a bright moon */
+  ENV.met=TRY?(TRY==='meteors'?1:0):ENV.shwS*(1-.45*ENV.mf);
   ENV.mist=Math.min(1.7,.12+.95*ss(5,-6,ENV.sa)+fog*2+rain*.3);
   var vg=Math.round((1-.5*day)*50)/50; if(vg!==lastVig){lastVig=vg;$('vig').style.opacity=vg}
   envInit=true;
@@ -1090,6 +1288,53 @@ function lamps(dt,m,set,jump){
   inLight.intensity=.6*inLvl*st/e; winGlow.material.opacity=.3*inLvl*(1-.7*day)*st; doorGlow.material.opacity=.24*inLvl*(1-.7*day)*st;
   smokeLvl+=((stoveOn()?1:0)-smokeLvl)*q;
   for(k=0;k<smoke.length;k++){var u=still?.2+k*.17:((T*.11+k/smoke.length)%1),s=.4+u*1.3;smoke[k].position.set(5.3+u*u*1.1*ENV.windK,5.5+u*2.6,-1.75+u*.3);smoke[k].scale.set(s,s,1);smoke[k].material.opacity=(1-u)*Math.min(1,u*5)*.26*smokeLvl/Math.sqrt(ENV.e)}
+}
+
+/* what is out today, and how it looks at this hour: pumpkin faces and candles glow after dark, pennants and balloons stir in the wind */
+var XBULB=[[1,.86,.6],[1,.3,.25],[1,.86,.6],[.35,.9,.45]], NBULB=[[1,.82,.5],[1,.95,.85]], JBUNT=[[.8,.16,.18],[.95,.95,.95],[.2,.32,.7]], BBUNT=[[1,.55,.55],[1,.85,.45],[.5,.8,.95],[.65,.85,.55],[.8,.65,.95]];
+function festive(m,set){
+  var h=HOL,lamp=ENV.lampF,dim=1/Math.sqrt(ENV.e),fl=still?1:1+.08*Math.sin(T*11)+.05*Math.sin(T*23.7),i,c,k;
+  HP.pump.visible=h.pump>0; HP.face.visible=h.pump===2;
+  if(h.pump===2)HP.faceM.color.setRGB(.1+1.1*lamp*fl,.05+.72*lamp*fl,.02+.2*lamp*fl);
+  for(i=0;i<3;i++){HP.pglow[i].visible=h.pump===2&&lamp>.02;HP.pglow[i].material.opacity=.42*lamp*fl}
+  var bt=!!h.hall&&ENV.dayF<.6&&WS.rain<.2&&!still;
+  for(i=0;i<HP.bats.length;i++){var b=HP.bats[i],u=b.userData,a=T*.11*u.v+u.p,fp=.15+.7*Math.abs(Math.sin(T*13+u.p));b.visible=bt;if(!bt)continue;
+    b.position.set(CAMX+20*Math.sin(a),10.6+1.4*Math.sin(T*.47*u.v+u.p*2)+.4*Math.sin(T*1.9+u.p),-14+5*Math.cos(a*.8+u.p));b.rotation.y=Math.cos(a)>=0?Math.PI/2:-Math.PI/2;u.w[0].rotation.z=-fp;u.w[1].rotation.z=fp}
+  /* tonight's candles stand ready from morning, burn from nightfall, and are out by eleven. They fill from the side the family inside would count from */
+  var lit=h.men>0&&m>=set+18&&m<1380; HP.men.visible=h.men>0||(h.men===0&&m<set+18);
+  for(i=0;i<9;i++){var on=h.men>0&&(i===4||(i<4?i+1:i)<=h.men);HP.cand[i].visible=on;HP.flame[i].visible=on&&lit;if(on&&lit)HP.flame[i].material.opacity=(still?.9:.82+.18*Math.sin(T*9+i*2.3))*dim}
+  var bulbs=!!(h.xmas||h.nye||h.ny1),bunt=!!(h.bday||h.july); HP.wreath.visible=!!h.xmas; HP.bulb.visible=bulbs; HP.bunt.visible=bunt; HP.cord.visible=bulbs||bunt;
+  /* the string of lights: dull glass by day, lit from dusk, each bulb breathing a little */
+  if(bulbs){var pal=h.xmas?XBULB:NBULB;for(i=0;i<EN;i++){c=pal[i%pal.length];k=(.2+.8*lamp)*(still?1:.84+.16*Math.sin(T*1.3+i*2.1));HP.bulb.setColorAt(i,CC.setRGB(c[0]*k,c[1]*k,c[2]*k))}HP.bulb.instanceColor.needsUpdate=true}
+  if(bunt){if(HP.key!==h.key){HP.key=h.key;pal=h.bday?BBUNT:JBUNT;for(i=0;i<BN;i++){c=pal[i%pal.length];HP.bunt.setColorAt(i,CC.setRGB(c[0],c[1],c[2]))}HP.bunt.instanceColor.needsUpdate=true}
+    for(i=0;i<BN;i++){c=HP.bp[i];D.position.set(c[0],c[1],c[2]);D.rotation.set(still?0:(.07+.5*ENV.gn)*Math.sin(T*2.1+i*1.3)+.35*ENV.gn,0,0);D.scale.set(1,1,1);D.updateMatrix();HP.bunt.setMatrixAt(i,D.matrix)}HP.bunt.instanceMatrix.needsUpdate=true}
+  /* the cake's candle burns while the friends are at the table */
+  var cl=!!h.bday&&O.goal==='teaf'; HP.cake.visible=!!h.bday; HP.cflame.visible=cl; if(cl)HP.cflame.material.opacity=(still?.9:.85+.15*Math.sin(T*10))*dim;
+  HP.pie.visible=!!h.thanks; HP.ball.visible=!!h.bday; if(h.bday)HP.ball.rotation.z=still?0:-(.05*Math.sin(T*1.1)+.03*Math.sin(T*2.7)+.1*Math.max(0,ENV.windK-.8)+.45*ENV.gn);
+}
+/* fireworks: a burst every second or three while the show is on. Each opens fast, hangs, sinks a little and fades */
+var fxT=.6;
+function fireworks(dt){
+  var B=HP.burst,FP=HP.FP,p=HP.fx.geometry.attributes.position.array,c=HP.fx.geometry.attributes.color.array,any=false,k,i,o,b;
+  if(FWON){fxT-=dt;if(fxT<=0){fxT=1+Math.random()*2.2;
+    for(k=0;k<B.length;k++)if(B[k].t<0){b=B[k];var pal=HOL.j4?[[1,.32,.28],[.95,.95,1],[.42,.6,1]]:[[1,.8,.42],[.95,.95,1],[1,.6,.72],[.6,.82,1]];
+      b.t=0;b.x=CAMX+(Math.random()-.5)*VIEW.hw*7;b.y=23+Math.random()*8;b.z=-120;b.r=5.5+Math.random()*3.5;b.c=pal[Math.floor(Math.random()*pal.length)];
+      if(snd())AU.pop(clamp((b.x-CAMX)/40,-.8,.8),.35+Math.random()*.3);break}}}
+  for(k=0;k<B.length;k++){b=B[k];if(b.t<0)continue;b.t+=dt;var u=b.t/1.9;
+    if(u>=1){b.t=-1;for(i=0;i<FP;i++)p[(k*FP+i)*3+1]=-99;any=true;continue}
+    any=true;var e=1-Math.exp(-3.2*b.t),br=(1-u)*(1-u)*Math.min(1,u/.05);
+    for(i=0;i<FP;i++){o=(k*FP+i)*3;p[o]=b.x+HP.fd[o]*b.r*e;p[o+1]=b.y+HP.fd[o+1]*b.r*e-1.6*b.t*b.t;p[o+2]=b.z+HP.fd[o+2]*b.r*e;
+      var tw=br*(.75+.25*Math.sin(b.t*30+i*1.7));c[o]=b.c[0]*tw;c[o+1]=b.c[1]*tw;c[o+2]=b.c[2]*tw}}
+  if(any){HP.fx.geometry.attributes.position.needsUpdate=true;HP.fx.geometry.attributes.color.needsUpdate=true}
+  HP.fx.visible=any;
+}
+
+/* the lanterns swing on their strings: barely on a still evening, hard in a gale. Each halo and pool of light goes with its lantern */
+function swing(){
+  for(var k=0;k<4;k++){var g=lanSwing[k],p=k*1.9,w=ENV.gn;
+    g.rotation.z=still?0:(.01+.012*ENV.windK)*Math.sin(T*1.7+p)+w*(.24+.2*Math.sin(T*2.6+p)+.08*Math.sin(T*5.3+p*2));
+    g.rotation.x=still?0:(.008+.1*w)*Math.sin(T*1.4+p*1.7);
+    lanBody[k].getWorldPosition(VA); lanHalo[k].position.copy(VA); lanLight[k].position.set(VA.x,VA.y-.1,VA.z+.5)}
 }
 
 /* ---------- sound. The frogs, the night insects and the splashes are short recordings kept beside this page in sfx/, made with elevenlabs.io. The water against the posts, the flute, rain, wind, thunder and the hammer are made in the browser as they play ---------- */
@@ -1109,6 +1354,9 @@ function makeAudio(ctx){
   /* a bed is hiss shaped by filters, with a volume the hour and the weather turn up and down */
   function bed(chain){var n=noise(),g=ctx.createGain();g.gain.value=0;for(var k=0;k<chain.length;k++){n.connect(chain[k]);n=chain[k]}n.connect(g);g.connect(out);return g.gain}
   A.rain=bed([filt('highpass',1100,.5),filt('lowpass',6500,.5)]); A.wind=bed([filt('lowpass',320,.4)]);
+  /* rain drumming on the boathouse roof; and for a gale, the wind whistling round the eaves and the hiss of leaves */
+  A.roof=bed([filt('bandpass',520,.9),filt('lowpass',1500,.5)]); A.rustle=bed([filt('highpass',2600,.5),filt('lowpass',9000,.5)]);
+  var hwF=filt('bandpass',600,7); A.howl=bed([hwF]); A.howlF=hwF.frequency;
   /* water against the posts and the boat. Not a steady hiss: each small wave is a slow, dark swell of low rumble, and as it lands a few soft bubbles pop, each a short note that slides upward */
   var LN=Math.floor(sr*5), XF=Math.floor(sr*.25), raw=new Float32Array(LN+XF), acc=0, bn=ctx.createBuffer(1,LN,sr), bd=bn.getChannelData(0);
   for(i=0;i<raw.length;i++){acc=(acc+.02*(Math.random()*2-1))/1.02;raw[i]=acc*3.5}
@@ -1165,7 +1413,18 @@ function makeAudio(ctx){
   /* a hammer on wood, and thunder */
   A.tok=function(pan){var t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),n=noise(t0,.06),f=filt('bandpass',1300,1.5),g2=ctx.createGain(),mix=ctx.createGain();o.frequency.setValueAtTime(240,t0);o.frequency.exponentialRampToValueAtTime(150,t0+.08);
     g.gain.setValueAtTime(.55,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);g2.gain.setValueAtTime(.8,t0);g2.gain.exponentialRampToValueAtTime(.0001,t0+.04);o.connect(g);g.connect(mix);n.connect(f);f.connect(g2);g2.connect(mix);panTo(mix,pan);o.start(t0);o.stop(t0+.13)};
-  A.thunder=function(delay){var t0=ctx.currentTime+delay,n=noise(t0,3.3),f=filt('lowpass',140,.5),g=ctx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(2.2,t0+.09);g.gain.exponentialRampToValueAtTime(.7,t0+.7);g.gain.exponentialRampToValueAtTime(.0001,t0+3.1);n.connect(f);f.connect(g);g.connect(out)};
+  /* thunder: a near strike cracks first; then the rumble rolls, swelling and falling away several times as it dies, with an echo behind it. near is 1 for a strike overhead, 0 for one far off */
+  A.thunder=function(delay,near){var t0=ctx.currentTime+delay,d=4.2+Math.random()*3,n=noise(t0,d+.3),f=filt('lowpass',105+150*near,.5),g=ctx.createGain(),pk=1.3+1.1*near,k;
+    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(pk,t0+.09);
+    for(k=1;k<=5;k++)g.gain.exponentialRampToValueAtTime(Math.max(.0004,pk*Math.pow(.58,k)*(.45+Math.random()*.9)),t0+.09+(d-.4)*k/5.6);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+d);n.connect(f);f.connect(g);g.connect(out);g.connect(rev);
+    if(near>.55){var c=noise(t0,.6),cf=filt('bandpass',850,.5),cg=ctx.createGain();cg.gain.setValueAtTime(.0001,t0);cg.gain.exponentialRampToValueAtTime(.55*near,t0+.015);cg.gain.exponentialRampToValueAtTime(.0001,t0+.5);c.connect(cf);cf.connect(cg);cg.connect(out);cg.connect(rev)}};
+  /* an otter's hello: two quick rising squeaks */
+  A.chirp=function(pan){var t0=ctx.currentTime+.02;[0,.13].forEach(function(dl,i){var o=ctx.createOscillator(),g=ctx.createGain(),f=1150+i*230,a=t0+dl;
+    o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(f*1.45,a+.07);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.07,a+.012);g.gain.exponentialRampToValueAtTime(.0001,a+.11);
+    o.connect(g);panTo(g,pan);o.start(a);o.stop(a+.14)})};
+  /* a firework heard from across the water: a soft thump, a moment after the flash */
+  A.pop=function(pan,delay){var t0=ctx.currentTime+(delay||0),n=noise(t0,.5),f=filt('lowpass',260,.6),g=ctx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.3,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+.42);n.connect(f);f.connect(g);panTo(g,pan);g.connect(rev)};
   return A}
 function audioStart(){
   if(AU)return true;
@@ -1186,10 +1445,15 @@ function soundTick(dt){
   var A=snd(); if(!A)return; A.acc+=dt; if(A.acc<.15)return; A.acc=0;
   var t=A.ctx.currentTime,rain=Math.min(1,WS.rain),storm=WS.th>.5?1:0,night=ss(3,-6,ENV.sa)*(1-.85*rain),day=ss(-3,5,ENV.sa),k,
       set=function(p,v){p.setTargetAtTime(v,t,.3)};
-  set(A.wind,.015+.1*Math.max(0,ENV.windK-1.1)+.16*storm);
+  set(A.wind,.015+.1*Math.max(0,ENV.windK-1.1)+.16*storm+.2*ENV.gn);
+  /* in a gale the wind whistles round the eaves, higher as each gust builds, and the leaves hiss */
+  set(A.howl,.07*ENV.gn*ENV.gn); A.howlF.setTargetAtTime(430+520*ENV.gn,t,.5); set(A.rustle,.03*ENV.gn);
   /* small waves arrive a few seconds apart, never quite evenly; a breeze brings them a little sooner and a little larger */
   if(t>=A.waveAt){var wk=.8+.25*ENV.windK;A.wave(t+.05,(.7+Math.random()*.6)*wk);A.waveAt=t+(2.3+Math.random()*2.4)/wk}
-  set(A.rain,.125*rain);
+  /* rain is three things at once: the hiss of it falling, the drum of it on the roof, and single drops landing on the pond and dripping from the eaves */
+  set(A.rain,(.085+.06*rain)*rain); A.roof.setTargetAtTime(.2*rain*(.7+.6*Math.random()),t,.07);
+  if(rain>.05){var nd=Math.random()<.35+.6*rain?1+Math.floor(Math.random()*2.6*rain):0;
+    for(k=0;k<nd;k++)A.blup(t+Math.random()*.15,1300+Math.random()*1500,1.2+Math.random()*.4,.028+Math.random()*.03,(.25+.5*Math.random())*BLUPV*(.5+.5*rain),(Math.random()-.5)*1.6)}
   set(A.flute,day*(1-.6*rain)*(1-storm));
   /* after dark the insects sing, less when it rains; the frogs call, and more of them when it is wet. The recordings rise and fall by themselves; a slow drift on top keeps one pass from sounding quite like the last */
   var fl=ss(4,-5,ENV.sa)*(1-storm);
@@ -1210,15 +1474,33 @@ document.addEventListener('visibilitychange',function(){if(!AU||!soundOn)return;
 function setText(id,s){var el=$(id);if(el&&el.textContent!==s)el.textContent=s}
 var dragging=false;
 function caption(){
-  var ms=nowMs(),t=laTime(ms),w='',say='Mochi '+(SAYS[O.goal]||'keeps this pond')+'.',h=$('hour');
+  var ms=nowMs(),t=laTime(ms),w='',say='Mochi '+(O.wave>0?'waves hello':(SAYS[O.goal]||'keeps this pond'))+'.',h=$('hour');
   setText('now',say);setText('clock','Los Angeles'+(t?' \u00b7 '+t:'')+(peek>=0?' (peeking)':''));setText('peekT',t||'Now');
   /* while nobody is holding the slider, its thumb keeps the real time */
   if(peek<0&&!dragging){var hv=String(Math.round(laMin(ms)/5)*5%1440);if(h.value!==hv)h.value=hv}
   h.setAttribute('aria-valuetext',(t||'')+(peek>=0?', peeking':', now'));
   if(WX.ok){w=WX.phrase+(WX.temp!=null?(WX.phrase?', ':'')+Math.round(WX.temp)+'\u00b0F':'');if(Date.now()-WX.at>18e5)w+=' \u00b7 as of '+laTime(WX.at)}
   if(WX.ok&&WX.src)w+=' ('+WX.src+')';
-  setText('wx',w);setText('moon',moonName()+(ENV.frac>=.03&&ENV.frac<=.97?', '+Math.round(ENV.frac*100)+'% lit':''));cv.setAttribute('aria-label','A boathouse on a pond at '+(t||'this hour')+' in Los Angeles'+(w?', '+w:'')+'. '+say);
+  if(TRY)w='Trying out: '+TRYN[TRY].toLowerCase();
+  setText('wx',w);skyLine(ms);setText('moon',moonName()+(ENV.frac>=.03&&ENV.frac<=.97?', '+Math.round(ENV.frac*100)+'% lit':''));cv.setAttribute('aria-label','A boathouse on a pond at '+(t||'this hour')+' in Los Angeles'+(w?', '+w:'')+'. '+say);
 }
+/* the line under the clock: the season, a wind advisory if one is out, and anything worth looking up for */
+function skyLine(ms){
+  var q=SEAS.q<0?0:SEAS.q,fr=q-Math.floor(q),nm=SN[Math.floor(q)%4],ev=[],ad='',md=laMD(ms),tn=turnToday(DAY0);
+  setText('seas',(fr<.25?'Early '+nm.toLowerCase():fr>.75?'Late '+nm.toLowerCase():nm)+(SEAS.shift?' (peeking)':''));
+  if(TRY==='wind')ad='Wind advisory (trying it out)'; else if(!TRY&&ADV.lv)ad=ADV.ev+(ADV.end?' until '+laTime(ADV.end):''); else if(!TRY&&ENV.gust>.6)ad='Very windy';
+  setText('adv',ad);
+  /* the eighth day of Chanukah ends at nightfall */
+  HOL.lb.forEach(function(x){if(!(x==='Chanukah'&&HOL.men===0&&laMin(ms)>=O.set+18))ev.push(x)});
+  if(tn&&!SEAS.shift)ev.push(tn+' today');
+  if(TRY==='meteors')ev.push('Meteor shower (trying it out'+(ENV.stars>.5?')':', best after dark)'));
+  else if(!TRY&&ENV.shw&&ENV.shwR>.6)ev.push(ENV.shw+' meteor shower peaks tonight'); else if(!TRY&&ENV.shw&&ENV.shwR>.1)ev.push(ENV.shw+' meteors are about');
+  if(!TRY&&(md[0]===5||md[0]===6)&&WS.cov>.7&&WS.rain<.1&&WS.fog<.5&&ENV.sa>0&&laMin(ms)<780)ev.push(md[0]===5?'May Gray':'June Gloom');
+  setText('evt',ev.join(' · '));
+}
+/* what the row beside the slider says is being shown */
+function peekLbl(){var s=dayShift?'Routine '+dayShift+' day'+(dayShift>1?'s':'')+' from now':'Today’s routine';
+  if(SEAS.shift)s+=' · '+SN[Math.floor(SEAS.q)%4].toLowerCase(); if(TRY)s+=' · '+TRYN[TRY].toLowerCase(); if(TRYH)s+=' · '+HOLN[TRYH]; setText('dayLbl',s)}
 /* the card folds down to one line and remembers how it was left */
 function setFold(min,keep){var c=$('card'),b=$('fold');c.classList.toggle('min',min);b.setAttribute('aria-expanded',min?'false':'true');b.setAttribute('aria-label',min?'Show the details':'Minimize this panel');b.title=min?'Show details':'Minimize';
   if(keep)try{localStorage.setItem('pond-keeper-card',min?'min':'open')}catch(e){}}
@@ -1227,13 +1509,17 @@ try{if(localStorage.getItem('pond-keeper-card')==='min')setFold(true)}catch(e){}
 /* the slider: moving it shows another hour of today; "Back to now" lets go */
 function setPeek(v){
   var on=v>=0,was=peek>=0; peek=v; $('peekRow').classList.toggle('hide',!on);
-  if(!on&&was){dayShift=0;O.lastM=-99;setText('dayLbl','Today\u2019s routine')}
+  if(!on&&was){dayShift=0;SEAS.shift=0;TRY='';TRYH='';O.lastM=-99;applySeason(true);peekLbl()}
   caption()}
 $('hour').addEventListener('input',function(){setPeek(+this.value)});
 $('hour').addEventListener('pointerdown',function(){dragging=true});
 addEventListener('pointerup',function(){dragging=false}); addEventListener('pointercancel',function(){dragging=false});
 $('nowBtn').addEventListener('click',function(){setPeek(-1);$('hour').focus()});
-$('dayBtn').addEventListener('click',function(){dayShift=(dayShift+1)%7;O.lastM=-99;setText('dayLbl',dayShift?'Routine '+dayShift+' day'+(dayShift>1?'s':'')+' from now':'Today\u2019s routine')});
+$('dayBtn').addEventListener('click',function(){dayShift=(dayShift+1)%7;O.lastM=-99;peekLbl()});
+/* two more ways to look ahead: the same hour in another season, and weather that is not here today */
+$('seaBtn').addEventListener('click',function(){SEAS.shift=(SEAS.shift+1)%5;applySeason(true);peekLbl();caption()});
+$('tryBtn').addEventListener('click',function(){TRY=TRYS[(TRYS.indexOf(TRY)+1)%TRYS.length];peekLbl();caption()});
+$('holBtn').addEventListener('click',function(){TRYH=HOLS[(HOLS.indexOf(TRYH)+1)%HOLS.length];O.lastM=-99;holidays(DAY0);peekLbl();caption()});
 $('sound').addEventListener('click',function(){setSound(!soundOn)});
 /* on the open web the credit opens in a new tab, so the pond stays where it is; inside Claude the viewer opens links itself */
 try{if(window.top===window){$('xi').target='_blank';$('xi').rel='noopener'}}catch(e){}
@@ -1344,11 +1630,20 @@ function readMeteo(c){
     if(!readNoaa(best))throw new Error('has no current reading')})}
   function meteo(){return getJson('https://api.open-meteo.com/v1/forecast?latitude=34.0522&longitude=-118.2437&current=temperature_2m,is_day,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph')
     .then(function(j){if(!readMeteo(j&&j.current))throw new Error('has no current reading')})}
+  /* is a wind advisory or a high wind warning in force for downtown Los Angeles right now? If the question cannot be asked, the last answer stands until it runs out */
+  function alerts(){return getJson('https://api.weather.gov/alerts/active?point=34.0522,-118.2437').then(function(j){
+    var f=(j&&j.features)||[],now=Date.now(),best=null,i,p,ev,lv,on,end;
+    for(i=0;i<f.length;i++){p=f[i]&&f[i].properties;if(!p||(p.status&&p.status!=='Actual'))continue;ev=String(p.event||'');
+      lv=/high wind warning|extreme wind warning/i.test(ev)?2:/wind advisory/i.test(ev)?1:0;if(!lv)continue;
+      on=Date.parse(p.onset||p.effective||'');end=Date.parse(p.ends||p.expires||'');
+      if((isFinite(on)&&on>now)||(isFinite(end)&&end<now))continue;
+      if(!best||lv>best.lv)best={lv:lv,ev:ev.slice(0,40),end:isFinite(end)?end:0}}
+    ADV=best||{lv:0}},function(){})}
   var fails=0,timer=0;
   function again(ms){clearTimeout(timer);timer=setTimeout(function(){if(!mcp)web()},ms)}
   function web(){
     if(typeof fetch!=='function'){wxNote('Live weather isn\u2019t available in this browser, so the sky is shown clear.');return}
-    var why=[];
+    var why=[]; alerts();
     noaa().catch(function(e){why.push('NOAA '+e.message);return meteo()}).then(function(){fails=0;if(!mcp){wxNote('');caption()}again(6e5)},
       function(e){why.push('Open-Meteo '+e.message);if(!mcp){wxNote('Live weather didn\u2019t load: '+why.join(', and ')+'.'+(WX.ok?' Showing the last reading.':' The sky is shown clear for now.'));caption()}again(fails++<3?9e4:6e5)});
   }
@@ -1362,6 +1657,42 @@ function readMeteo(c){
 })();
 
 
+/* ---------- the season, applied. Where the sun stands in the year says which season it is; for about ten days either side of an equinox or solstice the garden is part one and part the other, and it changes a leaf at a time and a tree at a time, not all at once ---------- */
+function hex3(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]}
+function mix3(a,b,f,o){o[0]=a[0]+(b[0]-a[0])*f;o[1]=a[1]+(b[1]-a[1])*f;o[2]=a[2]+(b[2]-a[2])*f;return o}
+function hsh(i,k){var v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)}
+function applySeason(force){
+  /* peeking at another season shows the middle of it */
+  var q=SEAS.shift?(Math.floor(ENV.sl/(Math.PI/2))+SEAS.shift)%4+.5:ENV.sl/(Math.PI/2)%4,df=Math.abs(q-SEAS.q); if(!force&&(df<.0015||df>3.9985))return;
+  var s0=Math.floor(q)%4,fr=q-Math.floor(q),w=.11,a=s0,b=s0,f=1,i,j,n,o,S,c=[0,0,0];
+  if(fr>1-w){b=(s0+1)%4;f=(fr-(1-w))/(2*w)} else if(fr<w){a=(s0+3)%4;f=.5+fr/(2*w)}
+  SEAS.q=q; var A=SP[a],B=SP[b],L=function(key){return A[key]+(B[key]-A[key])*f};
+  /* the blossom tree: each blossom takes the new season's colour when its turn comes, and is there or not by how full the tree is */
+  var bl=SEAS.bl,D=SEAS.bld,M0=SEAS.blm,ma=bl.instanceMatrix.array,ca=bl.instanceColor.array;
+  for(i=0,n=bl.count;i<n;i++){S=hsh(i,1)<f?B:A;o=i*16;
+    if(hsh(i,2)<S.bloom){for(j=0;j<16;j++)ma[o+j]=M0[o+j];CC.setHex(S.tree[D[i*2]]).multiplyScalar(D[i*2+1]*S.treeV)}else{for(j=0;j<16;j++)ma[o+j]=0;CC.setRGB(0,0,0)}
+    ca[i*3]=CC.r;ca[i*3+1]=CC.g;ca[i*3+2]=CC.b}
+  bl.instanceMatrix.needsUpdate=true; bl.instanceColor.needsUpdate=true;
+  /* the other leafy trees turn a tree at a time; the pines and palms keep their green */
+  SEAS.lc.forEach(function(m,v){var base=m.userData.base,cl=m.instanceColor.array;
+    for(var i=0;i<m.count;i++){var S=hsh(i+v*37,3)<f?B:A,t=S.canopy[(i+v)%S.canopy.length];cl[i*3]=base[i*3]*t[0];cl[i*3+1]=base[i*3+1]*t[1];cl[i*3+2]=base[i*3+2]*t[2]}
+    m.instanceColor.needsUpdate=true});
+  /* the glow under the tree, what falls from it and what lies beneath it */
+  mix3(A.glow,B.glow,f,c); SEAS.glowI=L('glowI'); GLT[0]=c[0]*SEAS.glowI; GLT[1]=c[1]/.62*SEAS.glowI; GLT[2]=c[2]/.78*SEAS.glowI;
+  treeLight.color.setRGB(c[0],c[1],c[2]); treeHalo.material.color.setRGB(c[0],c[1]*.92,c[2]*.96);
+  mix3(hex3(A.petal),hex3(B.petal),f,c); petals.material.color.setRGB(c[0],c[1],c[2]); gale.material.color.setRGB(c[0],c[1],c[2]);
+  petals.material.size=L('psize'); petals.geometry.setDrawRange(0,Math.round(PN*L('fall')));
+  mix3(A.litter,B.litter,f,c); SEAS.fp.material.color.setRGB(c[0],c[1],c[2]); SEAS.fp.count=Math.round(SEAS.fp.userData.n*L('litterN'));
+  /* grass, reeds, ground and the far hills */
+  mix3(A.grass,B.grass,f,c); SEAS.grass.color.setRGB(c[0],c[1],c[2]); SEAS.reed.color.setRGB((1+c[0])/2,(1+c[1])/2,(1+c[2])/2);
+  mix3(A.ground,B.ground,f,c); SEAS.ground.color.setRGB(c[0],c[1],c[2]); mix3(A.hill,B.hill,f,SEAS.hill);
+  /* how much is in flower, and how many fireflies are about */
+  var K=Math.round(SEAS.stems.userData.n*L('flowers')); SEAS.stems.count=K;
+  SEAS.heads.forEach(function(h){var od=h.userData.ord||[],n=0;while(n<od.length&&od[n]<K)n++;h.count=n});
+  SEAS.lotus.count=Math.round(SEAS.lotus.userData.n*L('lotus')); flies.geometry.setDrawRange(0,Math.round(FN*L('fly')));
+  relight();
+}
+
 /* ---------- loop ---------- */
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(DPR);composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();
   VIEW.tv=Math.tan(camera.fov*RAD/2);VIEW.th=VIEW.tv*camera.aspect;VIEW.p=Math.atan2(CT.y-CP.y,CP.z-CT.z);VIEW.yh=-Math.tan(VIEW.p)/VIEW.tv;VIEW.hw=VIEW.th*CP.z}
@@ -1370,26 +1701,35 @@ var last=performance.now(), capT=0, camInit=false, fp=flies.geometry.attributes.
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now; if(!still)T+=dt;
-  var ms=nowMs(),m=laMin(ms),day0=ms-m*6e4,st=sunTimes(day0);st.plan=planFor(day0);
-  applyEnv(dt,ms); if(!still){windT+=dt*(.7+.3*ENV.windK);uT.value=windT}
-  var jump=stepOtter(dt,m,st); lamps(dt,m,st.set,jump); mochiPose(dt,jump); company(dt,jump);
+  var ms=nowMs(),m=laMin(ms),day0=ms-m*6e4,st=sunTimes(day0);holidays(day0);st.plan=planFor(day0);
+  DAY0=day0; applyEnv(dt,ms); applySeason();
+  /* the fireworks: the first minutes of the New Year, and a quarter of an hour from nine on the Fourth of July, unless it is raining */
+  FWON=!still&&WS.rain<.25&&(TRYH?(TRYH==='newyear'||TRYH==='july4')&&ENV.nightF>.6:(!!HOL.ny1&&m<12)||(!!HOL.j4&&m>=1260&&m<1276));
+  if(!still){windT+=dt*(.7+.3*ENV.windK+.5*ENV.gn);uT.value=windT}
+  var jump=stepOtter(dt,m,st); lamps(dt,m,st.set,jump); swing(); mochiPose(dt,jump); company(dt,jump); festive(m,st.set); fireworks(dt);
   capT-=dt;if(capT<=0){capT=2;caption()} soundTick(dt);
   /* the window stays put on a wide screen and follows Mochi on a narrow one */
   var R=Math.max(0,13.8-VIEW.hw),tx=clamp(MO.g.position.x*.96,-R,R),sw=still?0:Math.sin(T*.07)*.22;
   CAMX=camInit&&!jump?CAMX+(tx-CAMX)*(1-Math.exp(-dt*1.1)):tx; camInit=true;
   camera.position.set(CAMX+CP.x+sw,CP.y+(still?0:Math.sin(T*.11)*.04),CP.z); camera.lookAt(CAMX+CT.x+sw*.6,CT.y,CT.z);
-  if(water)water.material.uniforms.uT.value=T;
+  if(water){water.material.uniforms.uT.value=T;water.material.uniforms.uChop.value=1+2.4*ENV.gn+.5*Math.min(1,WS.rain)}
   /* ripples: koi surfacing, and raindrops when it rains */
-  ripT-=dt*(1+WS.rain*10); if(ripT<=0&&water&&!still){ripT=.9+Math.random()*1.4;
+  ripT-=dt*(1+WS.rain*10+ENV.gn*3); if(ripT<=0&&water&&!still){ripT=.9+Math.random()*1.4;
     if(WS.rain<.1&&Math.random()<.6){var kk=koiData[Math.floor(Math.random()*koiData.length)],kx=3+Math.cos(kk.a)*kk.r*1.5;ripple(kx,6.2+Math.sin(kk.a)*kk.r*.5);if(snd())AU.hit('plop',panAt(kx),.2)}else ripple(CAMX-11+Math.random()*24,2.6+Math.random()*8)}
   sky.material.uniforms.uT.value=still?20:T+20;
   for(var mi=0;mi<mist.length;mi++){var mo=mist[mi],mu=mo.userData;mo.position.x=mu.x+Math.sin(T*mu.v+mu.p)*3.5;mo.position.z=mu.z+Math.cos(T*mu.v*.8+mu.p)*2;mo.material.opacity=mu.o*ENV.mist}
-  /* a shooting star now and then */
-  if(shootA<0){shootT-=dt;if(shootT<=0&&!still&&ENV.stars>.5){shootA=0;shootP.set((Math.random()-.5)*.9*VIEW.th/.6,.1+Math.random()*.2,-1).normalize().multiplyScalar(760);shootD.set(Math.random()<.5?1:-1,-.3,0).normalize().multiplyScalar(260)}}
-  else{shootA+=dt;var sl=shootA/.85; if(sl>=1){shootA=-1;shootT=9+Math.random()*16;shoot.material.opacity=0}
-    else{shoot.position.copy(camera.position).add(shootP).addScaledVector(shootD,shootA);
-      var q0=V1.copy(shoot.position).project(camera),ax=q0.x,ay=q0.y,q1=V1.copy(shoot.position).addScaledVector(shootD,.05).project(camera);
-      shoot.material.rotation=Math.atan2(q1.y-ay,(q1.x-ax)*camera.aspect);shoot.scale.set(70,1.8,1);shoot.material.opacity=Math.sin(Math.PI*sl)*.9}}
+  /* a shooting star now and then. On the nights of a meteor shower they come many times as often, and most of them fly out from the same part of the sky */
+  shootT-=dt;
+  if(shootT<=0&&!still&&ENV.stars>.5){var sh=null;for(si=0;si<shoots.length;si++)if(shoots[si].A<0){sh=shoots[si];break}
+    if(sh){var sx=(Math.random()-.5)*.9*VIEW.th/.6,sy=.1+Math.random()*.2;sh.A=0;sh.k=.65+Math.random()*.7;sh.P.set(sx,sy,-1).normalize().multiplyScalar(760);
+      if(ENV.met>.08&&Math.random()<.8)sh.D.set(sx-.22*VIEW.th/.6,sy-.5,0).normalize().multiplyScalar(210+Math.random()*110);
+      else sh.D.set(Math.random()<.5?1:-1,-.3,0).normalize().multiplyScalar(260)}
+    shootT=(9+Math.random()*16)/(1+9*ENV.met)}
+  for(si=0;si<shoots.length;si++){var sh2=shoots[si],sp2=sh2.s;if(sh2.A<0)continue;sh2.A+=dt;var sl=sh2.A/.85;
+    if(sl>=1||still){sh2.A=-1;sp2.material.opacity=0;continue}
+    sp2.position.copy(camera.position).add(sh2.P).addScaledVector(sh2.D,sh2.A);
+    var q0=V1.copy(sp2.position).project(camera),ax=q0.x,ay=q0.y,q1=V1.copy(sp2.position).addScaledVector(sh2.D,.05).project(camera);
+    sp2.material.rotation=Math.atan2(q1.y-ay,(q1.x-ax)*camera.aspect);sp2.scale.set(70*sh2.k,1.8*sh2.k,1);sp2.material.opacity=Math.sin(Math.PI*sl)*.9}
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   moon.position.copy(camera.position).addScaledVector(moonV,820); moonHalo.position.copy(moon.position);
   keyL.target.position.set(0,0,0); keyL.position.copy(keyDir).multiplyScalar(90); rainTick(dt);
@@ -1398,13 +1738,20 @@ function frame(now){
   fp.needsUpdate=true;
   /* petals drift downwind as they fall */
   for(j=0;j<PN;j++){b=j*4;var fall=(petalBase[b+1]+T*.35)%8.4,y=8.4-fall,p2=petalBase[b+3];
-    pp.setXYZ(j,petalBase[b]+fall*.42*ENV.windK+Math.sin(T*.6+p2+y)*.5,y,petalBase[b+2]+fall*.12+Math.cos(T*.5+p2*1.3+y)*.5)}
+    pp.setXYZ(j,petalBase[b]+fall*.42*(ENV.windK+1.6*ENV.gn)+Math.sin(T*.6+p2+y)*.5,y,petalBase[b+2]+fall*.12+Math.cos(T*.5+p2*1.3+y)*.5)}
   pp.needsUpdate=true;
+  /* leaves in a gale: low and fast across the whole view, rising and dipping as they go */
+  var go=still?0:Math.min(1,ENV.gn*1.5); gale.visible=go>.04;
+  if(gale.visible){var gp=gale.geometry.attributes.position;
+    for(j=0;j<GALE;j++){b=j*5;var gx=galeD[b]=(galeD[b]+dt*(7+13*ENV.gn)*galeD[b+4])%34,gh=galeD[b+3];
+      gp.setXYZ(j,CAMX-17+gx,Math.max(.05,galeD[b+1]+Math.sin(T*2.2+gh+gx*.4)*.7),galeD[b+2]+Math.sin(T*1.3+gh)*.6)}
+    gp.needsUpdate=true; gale.material.opacity=.9*go/Math.sqrt(ENV.e)}
   for(j=0;j<koiData.length;j++){var kd=koiData[j];if(!still)kd.a+=kd.v*dt;var ka=kd.a,kr=kd.r+Math.sin(T*.2+kd.p)*.5,sg=kd.v<0?-1:1;
     D.position.set(3+Math.cos(ka)*kr*1.5,WATER-.09,6.2+Math.sin(ka)*kr*.5);D.rotation.set(0,Math.atan2(-Math.cos(ka)*.5*sg,-Math.sin(ka)*1.5*sg)+Math.sin(T*3+kd.p)*.22,0);D.scale.setScalar(kd.s);D.updateMatrix();koi.setMatrixAt(j,D.matrix)}
   koi.instanceMatrix.needsUpdate=true;
   if(composer)composer.render(); else renderer.render(scene,camera);
 }
+astro(nowMs()); applySeason(true); peekLbl();
 requestAnimationFrame(frame);
 
 })();
